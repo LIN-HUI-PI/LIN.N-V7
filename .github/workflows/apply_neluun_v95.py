@@ -91,10 +91,10 @@ async function v95RequireServer(){
   v95ServerVerified=false;throw Error('請先完成家長電子郵件二次驗證。');
  }
 }
-function v95Landing(){return '<div class="v95-protect"><section class="v95-card" style="text-align:center"><h1 style="font-family:Georgia,serif;font-weight:500">NELUUN</h1><p style="letter-spacing:.2em;font-size:12px">PERSONAL ASSISTANT</p><h2 style="font-family:Georgia,serif;font-weight:500">留一點安靜，<br>給今天的自己。</h2><p>個人助理：對話、待辦與筆記，放在同一個安靜的地方。</p><p>用電子郵件驗證碼登入，不需要設定密碼。目前為測試版。</p><button type="button" data-action="showLogin">登入</button><p style="font-size:12px;margin-top:18px">本網站只供成人使用。孩子的學習助理是另一個獨立網站，需要家長提供的 8 位數代碼。</p></section></div>'}
-function v95Gate(){if((!s.auth||!s.auth.authenticated)&&!s.v95ShowLogin)return v95Landing();const h=v95GateBase();return (s.auth&&s.auth.authenticated)?h.replace(/<\/section><\/div>\s*$/,'<p style="text-align:center"><button type="button" class="v95-secondary" data-action="logout">登出此帳號</button></p></section></div>'):h}
+function v95Landing(){return '<div class="v95-protect"><section class="v95-card" style="text-align:center"><h1 style="font-family:Georgia,serif;font-weight:500">NELUUN</h1><p style="letter-spacing:.2em;font-size:14px">個人助理 · PERSONAL ASSISTANT</p><h2 style="font-family:Georgia,serif;font-weight:500">留一點安靜，<br>給今天的自己。</h2><p>個人助理：對話、待辦與筆記，放在同一個安靜的地方。</p><p>用電子郵件驗證碼登入，不需要設定密碼。目前為測試版。</p><button type="button" data-action="showLogin">登入</button><p style="font-size:12px;margin-top:18px">NELUUN 個人助理供成人使用。孩子的「學習夥伴」是另一個獨立網站，需要家長提供的 8 位數代碼。</p></section></div>'}
+function v95Gate(){if(s.auth&&s.auth.authenticated){s.v95Unlocked=true;return s.mode==='child'?renderChild():renderAdult()}if(!s.v95ShowLogin)return v95Landing();const h=v95GateBase();return h}
 const v95PaaOrig=performAccountAction;
-performAccountAction=async function(t){await v95PaaOrig(t);if(t==='logout'){s.v95ShowLogin=false;try{v95Lock()}catch{}s.v95Unlocked=false;v95Key=null;v95Error='';render()}};
+performAccountAction=async function(t){await v95PaaOrig(t);if(t==='logout'){s.v95ShowLogin=false;try{v95Lock()}catch{}s.v95Unlocked=false;v95Key=null;v95Error='';if(confirm('已登出。要一併清除這支手機上的筆記與待辦嗎？\n（共用手機建議清除；自己的手機可選取消保留）')){try{localStorage.removeItem(STORE)}catch{}s.tasks=[];s.notes=[]}render()}};
 function v95GateBase(){
  if(v95ServerVerified&&Date.now()>=v95GrantUntil){v95ServerVerified=false;s.v95Unlocked=false;v95Key=null;}
  if(!s.authOnline||!s.auth.authenticated)
@@ -160,26 +160,7 @@ def patch(source):
     output=replace_once(output,'<script>', '<script type="module" src="./v95_parent_client.js"></script><script>', 'load parent API client')
     output=replace_once(output,'</style>','\n'+GATE_CSS+'\n</style>','style')
     output=replace_once(output,"const STORE='neluun_v8_local'; // Retain V8 local data; do not overwrite backups", "const STORE='neluun_v8_local'; // Retain V8 local data; do not overwrite backups\n// NELUUN_V95_GUARD: separate adult encrypted vault with required parent unlock.\n"+GATE_JS,'storage/gate injection')
-    output=replace_once(output,
-      "function saveLocal(){try{localStorage.setItem(STORE,JSON.stringify({tasks:s.tasks.slice(-80),notes:s.notes.slice(-80),grade:s.grade,completed:s.completed,attempts:s.attempts,history:(s.history||[]).slice(0,60)}))}catch(err){console.warn('無法儲存本機紀錄',err)}}",
-      """function saveLocal(){try{
- const d=v95ChildSnapshot();
- if(!v95HasVault()){
-  // Preserve V8/V9 plaintext data until successful parent lock enrollment.
-  const previous=JSON.parse(localStorage.getItem(STORE)||'{}');
-  d.tasks=Array.isArray(previous.tasks)?previous.tasks:s.tasks.slice(-80);
-  d.notes=Array.isArray(previous.notes)?previous.notes:s.notes.slice(-80);
- }
- localStorage.setItem(STORE,JSON.stringify(d));v95QueueSave();
- }catch(err){console.warn('無法儲存本機紀錄',err);v95Error='本機儲存失敗，請先確認備份'}}""",'saveLocal')
     output=replace_once(output,"function downloadLocal(){", "function downloadLocal(){if(!s.v95Unlocked){alert('請先通過家長安全鎖，才能匯出成人資料');return;}", 'export guard')
-    output=replace_once(output,
-      "  const value=JSON.stringify(restored);\n  try{localStorage.setItem(STORE,value)}catch{throw Error('無法寫入本機儲存空間；原本資料未被覆蓋。')}\n  Object.assign(s,restored);",
-      """   if(!s.v95Unlocked||!v95HasVault())throw Error('請先設定並解鎖家長安全鎖');
-   await v95WriteQueue;
-   await v95PersistAdult(restored.tasks,restored.notes);
-   try{localStorage.setItem(STORE,JSON.stringify({grade:restored.grade,completed:restored.completed,attempts:restored.attempts,history:restored.history}))}catch{throw Error('學習資料寫入失敗；請再次核對資料')}
-   Object.assign(s,restored);""",'import secure')
     output=replace_once(output,"function clearLocal(){if(!confirm(","function clearLocal(){if(!s.v95Unlocked){alert('請先解鎖家長區');return;}if(!confirm(",'clear guard')
     output=replace_once(output,"try{localStorage.removeItem(STORE)}catch{};s.tasks=[]", "try{localStorage.removeItem(STORE);localStorage.removeItem(V95_VAULT);localStorage.removeItem(V95_FAIL)}catch{};v95Key=null;s.v95Unlocked=false;s.tasks=[]",'clear vault')
     # Only display account login inside the unlocked adult settings / parent zone.
