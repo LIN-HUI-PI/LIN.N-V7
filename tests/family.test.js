@@ -411,6 +411,8 @@ test('Kids health is cross-origin readable only from the adult site, and exposes
   assert.equal(ok.headers.get('access-control-allow-origin'), ADULT_ORIGIN);
   const body = await ok.json(); assert.match(body.pepper, /^[0-9a-f]{6}$/);
   assert.ok(!JSON.stringify(body).includes(ENV.OTP_PEPPER));
+  assert.equal((await ask('https://app.neluun.app')).headers.get('access-control-allow-origin'), 'https://app.neluun.app');
+  assert.equal((await ask('https://app.neluun.app.evil.example')).headers.get('access-control-allow-origin'), null);
   assert.equal((await ask('https://evil.example')).headers.get('access-control-allow-origin'), null);
   assert.equal((await ask(null)).headers.get('access-control-allow-origin'), null);
 });

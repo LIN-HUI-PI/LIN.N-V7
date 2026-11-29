@@ -154,6 +154,7 @@ a{color:#e8c58e}button:focus-visible,input:focus-visible,select:focus-visible{ou
   }
   function kidsUrl(){
     var h=location.hostname;
+    if(h==='app.neluun.app')return 'https://kids.neluun.app';
     if(/\.workers\.dev$/.test(h))return 'https://neluun-v95-kids-test.'+h.split('.').slice(1).join('.');
     return '（請填入孩童站的網址）';
   }

@@ -107,7 +107,8 @@ export default {
         if (path === '/api/kids/health' && req.method === 'GET') {
           // Fingerprint only (never the secret). Readable cross-origin by the adult site's check page only.
           const origin = req.headers.get('origin') || '';
-          const adultOk = origin && (origin === String(env.ADULT_ORIGIN || '').trim() ||
+          const adultOk = origin && (origin === 'https://app.neluun.app' ||
+            origin === String(env.ADULT_ORIGIN || '').trim() ||
             /^https:\/\/neluun-v95-auth-test\.[a-z0-9-]+\.workers\.dev$/.test(origin));
           return respond({ ok: true, pepper: await pepperFingerprint(env) }, 200,
             adultOk ? { 'access-control-allow-origin': origin } : {});
