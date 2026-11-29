@@ -98,7 +98,7 @@ performAccountAction=async function(t){await v95PaaOrig(t);if(t==='logout'){s.v9
 function v95GateBase(){
  if(v95ServerVerified&&Date.now()>=v95GrantUntil){v95ServerVerified=false;s.v95Unlocked=false;v95Key=null;}
  if(!s.authOnline||!s.auth.authenticated)
-  return '<div class="v95-protect"><section class="v95-card"><h1>先登入成人帳號</h1><p>請用電子郵件驗證碼登入，不需要設定密碼。</p>'+accountArea()+'<button type="button" class="v95-secondary" data-action="hideLogin">返回</button></section></div>';
+  return '<div class="v95-protect"><section class="v95-card"><h1>先登入個人帳號</h1><p>請用電子郵件驗證碼登入，不需要設定密碼。</p>'+accountArea()+'<button type="button" class="v95-secondary" data-action="hideLogin">返回</button></section></div>';
  if(!v95ServerVerified)
   return '<div class="v95-protect"><section class="v95-card"><h1>成人區二次驗證</h1><p>先寄送六位數驗證碼到已登入的信箱，再使用這台裝置的家長密碼。</p>'+(v95Error?'<div class="v95-error" role="alert">'+html(v95Error)+'</div>':'')+'<button type="button" data-action="v95SendCode">寄送六位數驗證碼</button>'+(v95CodeSent?'<form data-form="v95CheckCode"><label for="v95code">信箱驗證碼</label><input id="v95code" name="parentCode" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="one-time-code" required><button type="submit">確認驗證碼</button></form>':'')+'</section></div>';
  const setup=!v95HasVault();
