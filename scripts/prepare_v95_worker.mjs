@@ -22,12 +22,27 @@ import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 
 const target=(process.argv[2]||'adult').toLowerCase();
-if(!['adult','kids'].includes(target))throw Error('Unknown build target. Use no argument or "kids".');
+if(!['adult','kids','site'].includes(target))throw Error('Unknown build target. Use no argument, "kids" or "site".');
 const KIDS=target==='kids';
-const TEST_WORKER=KIDS?'neluun-v95-kids-test':'neluun-v95-auth-test';
+const SITE=target==='site';
+const TEST_WORKER=SITE?'neluun-site':KIDS?'neluun-v95-kids-test':'neluun-v95-auth-test';
 const stepUp=process.env.NELUUN_V95_PARENT_STEP_UP==='true'?'true':'false';
 const TEST_DB='neluun-v95-auth-isolated-test';
 const BRANCH='neluun-v9-5-safety';
+if(SITE){
+  // Public signpost + policy pages. Static only: no code, no database, no secrets.
+  const dist='v95-site';
+  for(const f of ['site-public/index.html','site-public/privacy.html','site-public/terms.html','site-public/support.html','site-public/site.css'])
+    if(!existsSync(f))throw Error('Incomplete public site source: '+f+'. Nothing deployed.');
+  if(process.env.WORKERS_CI && process.env.WORKERS_CI_BRANCH!==BRANCH)
+    throw Error('Unsafe Git branch for staging deploy. Nothing deployed.');
+  rmSync(dist,{recursive:true,force:true});
+  cpSync('site-public',dist,{recursive:true,force:true});
+  const config={name:TEST_WORKER,compatibility_date:'2026-10-23',assets:{directory:'./'+dist}};
+  writeFileSync('wrangler.v95.site.generated.jsonc',JSON.stringify(config,null,2)+'\n');
+  console.log('Prepared public SITE assets and config (static only). No deployment performed.');
+  process.exit(0);
+}
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const id=(process.env.NELUUN_V95_TEST_D1_ID||'').trim();
 if(!uuid.test(id))throw Error('Missing dedicated V9.5 TEST D1 ID build variable. Nothing deployed.');

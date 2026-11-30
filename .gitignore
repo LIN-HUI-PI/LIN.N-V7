@@ -11,3 +11,5 @@ v95-preview/
 .DS_Store
 wrangler.v95.kids.generated.jsonc
 v95-kids/
+wrangler.v95.site.generated.jsonc
+v95-site/
