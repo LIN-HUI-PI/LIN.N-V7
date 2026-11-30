@@ -25,6 +25,7 @@ GATE_JS = r'''
 const V95_VAULT='neluun_v95_adult_vault',V95_FAIL='neluun_v95_failed_unlock';
 let v95Key=null,v95WriteQueue=Promise.resolve(),v95Error='';
 s.v95Unlocked=false;
+s.v95ShowLogin=new URLSearchParams(location.search).get('login')==='1';
 const v95HasVault=()=>{try{return !!localStorage.getItem(V95_VAULT)}catch{return false}};
 const v95BytesTo64=bytes=>btoa(Array.from(bytes,b=>String.fromCharCode(b)).join(''));
 const v95BytesFrom64=value=>Uint8Array.from(atob(value),c=>c.charCodeAt(0));
@@ -92,7 +93,7 @@ async function v95RequireServer(){
  }
 }
 function v95Landing(){return '<div class="v95-protect"><section class="v95-card" style="text-align:center"><h1 style="font-family:Georgia,serif;font-weight:500">NELUUN</h1><p style="margin:0;font-size:18px;letter-spacing:.3em">個人助理</p><p style="margin:4px 0 0;letter-spacing:.2em;font-size:12px">PERSONAL ASSISTANT</p><h2 style="font-family:Georgia,serif;font-weight:500">留一點安靜，<br>給今天的自己。</h2><p>個人助理：對話、待辦與筆記，放在同一個安靜的地方。</p><p>用電子郵件驗證碼登入，不需要設定密碼。目前為測試版。</p><button type="button" data-action="showLogin">登入</button><p style="font-size:12px;margin-top:18px">NELUUN 個人助理供成人使用。孩子的「學習助理」是另一個獨立網站，需要家長提供的 8 位數代碼。</p></section></div>'}
-function v95Gate(){if(s.auth&&s.auth.authenticated){s.v95Unlocked=true;return s.mode==='child'?renderChild():renderAdult()}if(!s.v95ShowLogin)return v95Landing();const h=v95GateBase();return h}
+function v95Gate(){if(s.auth&&s.auth.authenticated){if(new URLSearchParams(location.search).get('next')==='family'){location.replace('./family.html');return ''}s.v95Unlocked=true;return s.mode==='child'?renderChild():renderAdult()}if(!s.v95ShowLogin)return v95Landing();const h=v95GateBase();return h}
 const v95PaaOrig=performAccountAction;
 performAccountAction=async function(t){await v95PaaOrig(t);if(t==='logout'){s.v95ShowLogin=false;try{v95Lock()}catch{}s.v95Unlocked=false;v95Key=null;v95Error='';if(confirm('已登出。要一併清除這支手機上的筆記與待辦嗎？\n（共用手機建議清除；自己的手機可選取消保留）')){try{localStorage.removeItem(STORE)}catch{}s.tasks=[];s.notes=[]}render()}};
 function v95GateBase(){
