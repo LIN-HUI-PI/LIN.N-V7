@@ -78,10 +78,10 @@ test('studioClean drops invalid data and enforces limits', () => {
   assert.equal(studioClean({ ingredients: Array.from({ length: 500 }, (_, i) => ({ id: 'i' + i, name: 'n', unit: 'u', cost: 1 })) }).ingredients.length, 200);
 });
 
-test('six studios are defined and only Business is marked ready', () => {
+test('six studios are defined and all are marked ready (batch 2)', () => {
   const { STUDIOS } = pure();
   assert.equal(STUDIOS.map(x => x.id).join(','), 'brand,art,learning,business,research,safety');
-  assert.equal(STUDIOS.filter(x => x.ready).map(x => x.id).join(','), 'business');
+  assert.equal(STUDIOS.filter(x => x.ready).length, 6);
 });
 
 test('studio code never calls the network or AI endpoints', () => {
@@ -128,7 +128,7 @@ test('UI: tools page shows six studios; opening Business and adding data compute
   assert.match(u.app.innerHTML, /STUDIOS/);
 });
 
-test('UI: invalid input is rejected and not stored; coming-soon studio shows no data collection', async () => {
+test('UI: invalid input is rejected and not stored; Safety Lab states it is not a validated model', async () => {
   const u = ui();
   await new Promise(r => setImmediate(r));
   u.legacy('view', { target: 'tools' });
@@ -137,8 +137,8 @@ test('UI: invalid input is rejected and not stored; coming-soon studio shows no 
   assert.equal(u.storage.get('neluun_studios_v1'), undefined);
   u.click('back');
   u.click('open', { id: 'safety' });
-  assert.match(u.app.innerHTML, /即將推出/);
-  assert.match(u.app.innerHTML, /尚未經獨立驗證/);
+  assert.match(u.app.innerHTML, /LOCAL ONLY/);
+  assert.match(u.app.innerHTML, /不是經過驗證的安全模型/);
 });
 
 test('Studio data is stored under its own key, separate from the backup/import store', () => {
