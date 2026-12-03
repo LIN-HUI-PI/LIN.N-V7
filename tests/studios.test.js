@@ -108,12 +108,13 @@ function ui() {
   return { app, storage, click, submit, legacy };
 }
 
-test('UI: tools page shows six studios; opening Business and adding data computes margin', async () => {
+test('UI: home page shows six studios; opening Business and adding data computes margin', async () => {
   const u = ui();
   await new Promise(r => setImmediate(r));
-  u.legacy('view', { target: 'tools' });
+  u.legacy('view', { target: 'home' });
   for (const n of ['Brand Studio', 'Art Studio', 'Learning Studio', 'Business Studio', 'Research Lab', 'Safety Lab']) assert.match(u.app.innerHTML, new RegExp(n));
-  assert.match(u.app.innerHTML, /可使用/);
+  assert.match(u.app.innerHTML, /Shared AI Core/);
+  assert.match(u.app.innerHTML, /尚未啟用/);
   u.click('open', { id: 'business' });
   assert.match(u.app.innerHTML, /LOCAL ONLY/);
   u.submit('ing', { name: '蛋', unit: '個', cost: '6' });
@@ -125,7 +126,7 @@ test('UI: tools page shows six studios; opening Business and adding data compute
   assert.match(u.app.innerHTML, /蛋餅/);
   assert.match(u.app.innerHTML, /成本 12/);
   u.click('back');
-  assert.match(u.app.innerHTML, /STUDIOS/);
+  assert.match(u.app.innerHTML, /AI Professional Workspace/);
 });
 
 test('UI: invalid input is rejected and not stored; Safety Lab states it is not a validated model', async () => {

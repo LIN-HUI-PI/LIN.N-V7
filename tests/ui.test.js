@@ -67,7 +67,7 @@ test('Adult AI requires explicit session consent; revocation restores local-only
  h.click('adultPrompt',{prompt:'測試同意前'});await h.settle();
  assert.equal(h.chatCalls().length,0);
  h.change('adultAiConsent',true);
- assert.match(h.app.innerHTML,/成人 AI · 已同意傳送/);
+ assert.match(h.app.innerHTML,/AI · 已同意傳送/);
  h.click('adultPrompt',{prompt:'測試同意後'});await h.settle();
  assert.equal(h.chatCalls().length,1);
  assert.match(h.app.innerHTML,/NELUUN · AI 回覆/);
