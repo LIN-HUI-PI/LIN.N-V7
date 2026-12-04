@@ -205,6 +205,11 @@ async function logout(req, env) {
   if (user) await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(user.token_hash).run();
   return json({ ok: true }, 200, { 'set-cookie': cookieHeader('', 0) });
 }
+async function logoutAll(req, env) {
+  const user = await session(req, env);
+  if (user) await env.DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(user.id).run();
+  return json({ ok: true }, 200, { 'set-cookie': cookieHeader('', 0) });
+}
 async function setDeclaration(req, env, withdraw) {
   const user = await session(req, env);
   if (!user) return fail(401, 'sign_in', '請先登入。');
@@ -298,6 +303,7 @@ export default {
       if (url.pathname === '/api/auth/request') return await requestCode(req, env);
       if (url.pathname === '/api/auth/verify') return await verifyCode(req, env);
       if (url.pathname === '/api/auth/logout') return await logout(req, env);
+      if (url.pathname === '/api/auth/logout-all') return await logoutAll(req, env);
       if (url.pathname === '/api/guardian/declare') return await setDeclaration(req, env, false);
       if (url.pathname === '/api/guardian/withdraw') return await setDeclaration(req, env, true);
       if (url.pathname === '/api/chat') return await aiChat(req, env);

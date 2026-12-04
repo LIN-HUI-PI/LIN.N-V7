@@ -57,7 +57,7 @@ class MemoryD1 {
           if(sql.startsWith('UPDATE login_codes SET')){const [email,current,maxAttempts]=args;let v=db.codes.get(email);if(v&&v.expires>current&&v.attempts<maxAttempts)v.attempts++;return {success:true};}
           if(sql.includes('INSERT INTO users')){const [id,email,created]=args;if(!db.users.has(email))db.users.set(email,{id,email,created});return {success:true};}
           if(sql.includes('INSERT INTO sessions')){const [hash,userId,expires,created]=args;db.sessions.set(hash,{userId,expires,created});return {success:true};}
-          if(sql.startsWith('DELETE FROM sessions')){db.sessions.delete(args[0]);return {success:true};}
+          if(sql.startsWith('DELETE FROM sessions')){if(sql.includes('user_id')){for(const [k,v] of [...db.sessions])if(v.userId===args[0])db.sessions.delete(k);}else db.sessions.delete(args[0]);return {success:true};}
           if(sql.includes('INSERT INTO guardian_declarations')){const [userId,declared]=args;db.guardian.set(userId,{declared_at:declared,withdrawn_at:null});return {success:true};}
           if(sql.startsWith('UPDATE guardian_declarations SET withdrawn_at')){const [withdrawn,userId]=args;const v=db.guardian.get(userId);if(v)v.withdrawn_at=withdrawn;return {success:true};}
           throw Error('Unhandled RUN SQL: '+sql);
@@ -114,6 +114,19 @@ test('Sign-in with unchecked keep-signed-in uses a session cookie, 24h DB expiry
     const logout=await ask('/api/auth/logout',env,'POST',{},cookieFrom(r));
     assert.equal(logout.status,200);assert.match(logout.response.headers.get('set-cookie'),/Max-Age=0/);
     const after=await ask('/api/me',env,'GET',null,cookieFrom(r));assert.equal(after.data.authenticated,false);
+  });
+});
+test('Logout-all revokes every session of the user, not other users',async()=>{
+  await withFakeEmail(async ({code})=>{
+    const db=new MemoryD1(),env=envFor(db);
+    const a=await login(env,code,true),b=await login(env,code,true);
+    db.sessions.set('other-user-hash',{userId:'someone-else',expires:now()+3600,created:now()});
+    const out=await ask('/api/auth/logout-all',env,'POST',{},cookieFrom(a));
+    assert.equal(out.status,200);assert.match(out.response.headers.get('set-cookie'),/Max-Age=0/);
+    assert.equal((await ask('/api/me',env,'GET',null,cookieFrom(a))).data.authenticated,false);
+    assert.equal((await ask('/api/me',env,'GET',null,cookieFrom(b))).data.authenticated,false);
+    assert.ok(db.sessions.has('other-user-hash'));
+    const anon=await ask('/api/auth/logout-all',env,'POST',{});assert.equal(anon.status,200);
   });
 });
 test('Opt-in 30-day persistent login is only enabled by explicit true',async()=>{
