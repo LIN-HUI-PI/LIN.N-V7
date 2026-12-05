@@ -7,7 +7,7 @@
  */
 import {
   AVATARS, CODE_TTL, MAX_CHILDREN, cleanMinutes, cleanNickname,
-  deny, entryCodeHash, limit, now, randomDigits, readJson, respond
+  deny, entryCodeHash, housekeeping, limit, now, randomDigits, readJson, respond
 } from './v95_family_shared.js';
 
 export const FAMILY_ROUTES = {
@@ -139,8 +139,7 @@ async function startCompanion(req, env, user) {
     return deny(429, 'try_later', '產生代碼次數過多，請稍後再試。');
   const t = now();
   // Housekeeping, then at most one live code per child.
-  await env.DB.prepare('DELETE FROM child_entry_codes WHERE expires_at<=?').bind(t).run();
-  await env.DB.prepare('DELETE FROM child_sessions WHERE expires_at<=?').bind(t).run();
+  await housekeeping(env);
   await env.DB.prepare('DELETE FROM child_entry_codes WHERE child_id=?').bind(child.id).run();
   for (let attempt = 0; attempt < 5; attempt++) {
     const code = randomDigits(8);
