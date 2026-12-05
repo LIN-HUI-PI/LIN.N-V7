@@ -2,7 +2,12 @@
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex"><title>NELUUN Learning Assistant</title>
+<meta name="theme-color" content="#f5f6f1">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="學習助理">
 <link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
 <style>
 :root{--bg:#f5f6f1;--ink:#263c37;--muted:#60736b;--green:#356c59;--pale:#e4efe8;--line:#dbe4dc}
 *{box-sizing:border-box}
@@ -72,6 +77,7 @@ button:disabled{opacity:.6}
   };
   $('learn').onclick=function(){location.href='/learn'};
   $('out').onclick=async function(){try{await post('/api/kids/logout')}catch(e){}location.reload()};
+  if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(function(){})});
   fetch('/api/kids/me',{credentials:'same-origin',cache:'no-store'})
     .then(function(r){return r.json()}).then(function(d){if(d.authenticated)welcome(d)}).catch(function(){});
 })();
