@@ -14,9 +14,9 @@ Legal items are engineering notes, not legal advice; have a lawyer review before
 - [~] Resend domain neluun.app Verified; set secret EMAIL_FROM to NELUUN <no-reply@neluun.app> on adult Worker
 - [ ] Test with a second real email account (non-owner)
 - [x] Account deletion (adult): delete user, children, sessions, TOTP, declarations (POST /api/account/delete, button in family.html)
-- [ ] Child profile deletion with data purge (profile deletion exists; verify cascade of sessions and learning records)
+- [x] Child profile deletion with data purge (row, sessions, codes hard-deleted; legacy soft-deleted rows purged by migration 0005; no server-side learning records exist yet)
 - [ ] Session/inactivity timeout review; logout-everywhere
-- [ ] Server-side audit log for guardian actions (declare, start/end companion, TOTP remove)
+- [~] Server-side audit log for guardian actions: child create/remove and companion start/end done (migration 0005, GET /api/family/audit, 180-day retention); declare/withdraw and TOTP remove still need a hook in src/v95_parent_api.js (adult Worker)
 - [ ] Backup and restore plan for D1; migrations applied via CI, not manually
 - [ ] Separate production D1 from test D1; production secrets regenerated (new OTP_PEPPER, SESSION_PEPPER)
 

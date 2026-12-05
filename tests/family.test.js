@@ -30,7 +30,7 @@ const ENV = { SESSION_PEPPER: 'test-session-pepper', OTP_PEPPER: 'test-otp-peppe
 async function setup({ declare = true } = {}) {
   const db = new DatabaseSync(':memory:');
   db.exec('PRAGMA foreign_keys=ON');
-  for (const f of ['0001_init', '0002_parent_access', '0003_family_children', '0004_parent_totp'])
+  for (const f of ['0001_init', '0002_parent_access', '0003_family_children', '0004_parent_totp', '0005_guardian_audit'])
     db.exec(readFileSync(new URL(`../migrations/${f}.sql`, import.meta.url), 'utf8'));
   const assetsSeen = [];
   const env = { ...ENV, DB: d1(db), ASSETS: { fetch: async req => {
@@ -437,4 +437,79 @@ test('Account deletion: needs step-up and matching email; removes every row of t
     assert.equal(db.prepare(`SELECT COUNT(*) n FROM ${t}${col ? ` WHERE ${col}='user-a'` : ''}`).get().n, 0, t);
   assert.equal(db.prepare("SELECT COUNT(*) n FROM users WHERE id='user-b'").get().n, 1);
   assert.equal(db.prepare("SELECT COUNT(*) n FROM sessions WHERE user_id='user-b'").get().n, 1);
+});
+
+test('Deleting a child purges the profile, sessions and codes; siblings and other families are untouched', async () => {
+  const { env, db } = await setup(); await unlock(db);
+  const mk = async nick => (await json(await A(env, '/api/family/children/create', { method: 'POST', body: { nickname: nick, avatar: 'cat' } }))).body.child.id;
+  const gone = await mk('小甲'), keep = await mk('小乙');
+  // a child of another family
+  db.prepare('INSERT INTO children(id,guardian_user_id,nickname,avatar,created_at) VALUES(?,?,?,?,?)').run('other-kid', 'user-b', '外人', 'owl', now());
+  for (const id of [gone, keep]) {
+    await A(env, '/api/family/companion/start', { method: 'POST', body: { childId: id, minutes: 30 } });
+  }
+  // one live session for the child that will be deleted
+  const code = await enterWithCode(env, gone);
+  assert.equal((await json(await K(env, '/api/kids/me', { cookie: code.cookie }))).body.authenticated, true);
+  assert.equal((await A(env, '/api/family/children/remove', { method: 'POST', body: { childId: gone } })).status, 200);
+  for (const t of ['children', 'child_sessions', 'child_entry_codes'])
+    assert.equal(db.prepare(`SELECT COUNT(*) n FROM ${t} WHERE ${t === 'children' ? 'id' : 'child_id'}=?`).get(gone).n, 0, t);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM children WHERE nickname=?').get('小甲').n, 0, 'nickname must not remain');
+  assert.equal((await json(await K(env, '/api/kids/me', { cookie: code.cookie }))).body.authenticated, false);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM child_entry_codes WHERE child_id=?').get(keep).n, 1);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM children WHERE id=?').get('other-kid').n, 1);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM children WHERE id=?').get(keep).n, 1);
+});
+
+test('Audit log records guardian actions with minimal data and shows them newest first', async () => {
+  const { env, db } = await setup(); await unlock(db);
+  const id = (await json(await A(env, '/api/family/children/create', { method: 'POST', body: { nickname: '小甲', avatar: 'cat' } }))).body.child.id;
+  await A(env, '/api/family/companion/start', { method: 'POST', body: { childId: id, minutes: 45 } });
+  await A(env, '/api/family/companion/end', { method: 'POST', body: { childId: id } });
+  let list = (await json(await A(env, '/api/family/audit'))).body;
+  assert.deepEqual(list.entries.map(e => e.action), ['companion_end', 'companion_start', 'child_create']);
+  assert.equal(list.entries[1].minutes, 45);
+  assert.equal(list.entries[0].child, '小甲');
+  assert.equal(list.retentionDays, 180);
+  await A(env, '/api/family/children/remove', { method: 'POST', body: { childId: id } });
+  list = (await json(await A(env, '/api/family/audit'))).body;
+  assert.equal(list.entries[0].action, 'child_remove');
+  assert.equal(list.entries[0].child, null, 'deleted child is no longer named');
+  // stored columns hold no name, ip or user agent
+  const cols = db.prepare('PRAGMA table_info(guardian_audit)').all().map(c => c.name);
+  assert.deepEqual(cols, ['id', 'user_id', 'action', 'child_id', 'detail', 'created_at']);
+  assert.ok(!JSON.stringify(db.prepare('SELECT * FROM guardian_audit').all()).includes('小甲'));
+});
+
+test('Audit log is private to the guardian, needs step-up, GET only, and does not leak across families', async () => {
+  const { env, db } = await setup();
+  assert.equal((await A(env, '/api/family/audit')).status, 403); // locked before step-up
+  await unlock(db);
+  await A(env, '/api/family/children/create', { method: 'POST', body: { nickname: 'x', avatar: 'cat' } });
+  await unlock(db, sidB);
+  const b = await adult.fetch(req(ADULT_ORIGIN, '/api/family/audit', { cookie: 'neluun_sid=' + sidB }), env);
+  assert.equal((await json(b)).body.entries.length, 0);
+  assert.equal((await A(env, '/api/family/audit', { method: 'POST', body: {} })).status, 405);
+  assert.equal((await K(env, '/api/family/audit')).status, 404);
+});
+
+test('Audit entries expire after 180 days and a missing table never blocks a parent action', async () => {
+  const { env, db } = await setup(); await unlock(db);
+  db.prepare('INSERT INTO guardian_audit(user_id,action,child_id,detail,created_at) VALUES(?,?,?,?,?)')
+    .run('user-a', 'child_create', 'old', null, now() - 181 * 86400);
+  await A(env, '/api/family/children/create', { method: 'POST', body: { nickname: 'x', avatar: 'cat' } });
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM guardian_audit WHERE child_id='old'").get().n, 0);
+  db.exec('DROP TABLE guardian_audit');
+  const r = await A(env, '/api/family/children/create', { method: 'POST', body: { nickname: 'y', avatar: 'bear' } });
+  assert.equal(r.status, 200);
+  assert.equal((await A(env, '/api/family/audit')).status, 503);
+});
+
+test('Account deletion also removes the audit log of that user only', async () => {
+  const { env, db } = await setup(); await unlock(db);
+  await A(env, '/api/family/children/create', { method: 'POST', body: { nickname: 'x', avatar: 'cat' } });
+  db.prepare('INSERT INTO guardian_audit(user_id,action,child_id,detail,created_at) VALUES(?,?,?,?,?)').run('user-b', 'child_create', 'b1', null, now());
+  assert.equal((await A(env, '/api/account/delete', { method: 'POST', body: { confirmEmail: 'a@example.org' } })).status, 200);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM guardian_audit WHERE user_id='user-a'").get().n, 0);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM guardian_audit WHERE user_id='user-b'").get().n, 1);
 });
