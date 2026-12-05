@@ -7,7 +7,7 @@
  * Secrets needed: OTP_PEPPER (must equal the adult Worker's value) and SESSION_PEPPER.
  */
 import {
-  ACTIVE_DECLARATION, KID_COOKIE, childTokenHash, deny, entryCodeHash, limit, now,
+  ACTIVE_DECLARATION, KID_COOKIE, childTokenHash, deny, entryCodeHash, housekeeping, limit, now,
   pepperFingerprint, randomHex, readJson, respond, sameOrigin
 } from './v95_family_shared.js';
 
@@ -52,6 +52,7 @@ async function enter(req, env) {
   const ip = req.headers.get('cf-connecting-ip') || 'unknown';
   if (!await limit(env, 'enter-ip:' + ip, 20, 3600) || !await limit(env, 'enter-all', 600, 3600))
     return deny(429, 'try_later', '嘗試次數過多，請請爸爸媽媽稍後再試。');
+  await housekeeping(env);
   const t = now();
   const consumed = await env.DB.prepare(
     'DELETE FROM child_entry_codes WHERE code_hash=? AND expires_at>? ' +

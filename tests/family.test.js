@@ -513,3 +513,31 @@ test('Account deletion also removes the audit log of that user only', async () =
   assert.equal(db.prepare("SELECT COUNT(*) n FROM guardian_audit WHERE user_id='user-a'").get().n, 0);
   assert.equal(db.prepare("SELECT COUNT(*) n FROM guardian_audit WHERE user_id='user-b'").get().n, 1);
 });
+
+test('Retention housekeeping removes expired codes, sessions and counters on child entry, and keeps live ones', async () => {
+  const { env, db } = await setup(); await unlock(db);
+  const live = await makeChild(env, 'Live');
+  const t = now();
+  db.prepare('INSERT INTO children(id,guardian_user_id,nickname,avatar,created_at) VALUES(?,?,?,?,?)').run('old-kid', 'user-a', 'Old', 'cat', t);
+  db.prepare('INSERT INTO child_sessions(token_hash,child_id,guardian_user_id,expires_at,created_at) VALUES(?,?,?,?,?)').run('dead', 'old-kid', 'user-a', t - 5, t - 3600);
+  db.prepare('INSERT INTO child_sessions(token_hash,child_id,guardian_user_id,expires_at,created_at) VALUES(?,?,?,?,?)').run('alive', live, 'user-a', t + 900, t);
+  db.prepare('INSERT INTO child_entry_codes(code_hash,child_id,guardian_user_id,session_minutes,expires_at,created_at) VALUES(?,?,?,?,?,?)').run('deadcode', 'old-kid', 'user-a', 30, t - 5, t - 700);
+  db.prepare('INSERT INTO rate_limits(bucket,hits,expires_at) VALUES(?,?,?)').run('deadbucket', 3, t - 5);
+  db.prepare('INSERT INTO rate_limits(bucket,hits,expires_at) VALUES(?,?,?)').run('livebucket', 3, t + 900);
+  assert.equal((await K(env, '/api/kids/enter', { method: 'POST', body: { code: '00000000' } })).status, 401);
+  const n = (sql, ...a) => db.prepare(sql).get(...a).n;
+  assert.equal(n("SELECT COUNT(*) n FROM child_sessions WHERE token_hash='dead'"), 0);
+  assert.equal(n("SELECT COUNT(*) n FROM child_sessions WHERE token_hash='alive'"), 1);
+  assert.equal(n("SELECT COUNT(*) n FROM child_entry_codes WHERE code_hash='deadcode'"), 0);
+  assert.equal(n("SELECT COUNT(*) n FROM rate_limits WHERE bucket='deadbucket'"), 0);
+  assert.equal(n("SELECT COUNT(*) n FROM rate_limits WHERE bucket='livebucket'"), 1);
+});
+
+test('Housekeeping failure never blocks the child entry or code generation', async () => {
+  const { env, db } = await setup(); await unlock(db);
+  const child = await makeChild(env);
+  const real = env.DB;
+  env.DB = { prepare: sql => /DELETE FROM rate_limits WHERE expires_at/.test(sql) ? { bind: () => ({ run: async () => { throw new Error('boom'); } }) } : real.prepare(sql) };
+  const r = await enterWithCode(env, child);
+  assert.ok(r.cookie);
+});

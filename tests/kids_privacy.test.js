@@ -1,0 +1,64 @@
+// The child privacy page and retention doc must match what the code actually does.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { CODE_TTL, SESSION_CHOICES, MAX_CHILDREN } from '../src/v95_family_shared.js';
+import { AUDIT_RETENTION, FAMILY_ROUTES } from '../src/v95_family_api.js';
+
+const page = readFileSync('site-public/kids-privacy.html', 'utf8');
+const doc = readFileSync('docs/KIDS_DATA_RETENTION.md', 'utf8');
+const text = page.replace(/<[^>]+>/g, ' ');
+
+test('Stated lifetimes equal the constants in the code', () => {
+  assert.equal(CODE_TTL, 600);
+  assert.ok(text.includes(`${CODE_TTL / 60} 分鐘內失效`));
+  const max = Math.max(...SESSION_CHOICES);
+  assert.equal(max, 60);
+  assert.ok(text.includes(`最長 ${max} 分鐘`));
+  assert.ok(text.includes(SESSION_CHOICES.join('、').replace(/、(\d+)$/, '、$1').replace(/(\d+)、(\d+)、(\d+)/, '$1、$2 或 $3')));
+  assert.equal(AUDIT_RETENTION, 180 * 86400);
+  assert.ok(text.includes('180 天'));
+  assert.ok(MAX_CHILDREN >= 1);
+});
+
+test('Page is honest about status, guardian verification and AI', () => {
+  assert.match(text, /草稿/);
+  assert.match(text, /尚未經律師審查/);
+  assert.match(text, /不等於法定監護關係已被驗證/);
+  assert.match(text, /AI 目前對孩子完全關閉/);
+  assert.match(text, /不使用分析或追蹤工具/);
+  assert.ok(!/符合\s*(COPPA|GDPR|個資法)/i.test(text), 'must not claim legal compliance');
+});
+
+test('Page has no scripts, trackers or third-party hosts', () => {
+  assert.ok(!/<script|<iframe|<img/i.test(page));
+  const hosts = new Set([...page.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)].map(m => m[1].toLowerCase()));
+  for (const h of hosts) assert.ok(/(^|\.)neluun\.app$/.test(h), h);
+});
+
+test('Public site builds with the page, and every public page links to it', () => {
+  execFileSync('node', ['scripts/prepare_v95_worker.mjs', 'site'], { stdio: 'pipe' });
+  assert.ok(existsSync('v95-site/kids-privacy.html'));
+  for (const f of ['index', 'privacy', 'terms', 'support', 'kids-privacy'])
+    assert.ok(readFileSync(`site-public/${f}.html`, 'utf8').includes('href="/kids-privacy.html"'), f);
+  assert.ok(readFileSync('kids-public/index.html', 'utf8').includes('https://neluun.app/kids-privacy.html'));
+});
+
+test('Every table in the retention doc exists in a migration, and every child-data table is documented', () => {
+  const sql = readdirSync('migrations').map(f => readFileSync('migrations/' + f, 'utf8')).join('\n');
+  const created = new Set([...sql.matchAll(/CREATE TABLE IF NOT EXISTS (\w+)/g)].map(m => m[1]));
+  const serverPart = doc.split('## Stored on the child device')[0];
+  const documented = [...serverPart.matchAll(/\| `(\w+)` \|/g)].map(m => m[1]);
+  assert.deepEqual(new Set(documented), new Set(['children', 'child_entry_codes', 'child_sessions', 'guardian_audit', 'rate_limits']));
+  for (const t of documented) assert.ok(created.has(t), t);
+  for (const t of ['children', 'child_entry_codes', 'child_sessions', 'guardian_audit']) assert.ok(created.has(t));
+});
+
+test('Audit table stores no personal columns, as the page states', () => {
+  const sql = readFileSync('migrations/0005_guardian_audit.sql', 'utf8');
+  const body = sql.match(/CREATE TABLE IF NOT EXISTS guardian_audit \(([\s\S]*?)\);/)[1];
+  const cols = body.split('\n').map(l => l.trim().split(/\s+/)[0]).filter(c => /^[a-z_]+$/.test(c));
+  assert.deepEqual(cols, ['id', 'user_id', 'action', 'child_id', 'detail', 'created_at']);
+  assert.ok(FAMILY_ROUTES['/api/family/audit'] === 'GET');
+});
