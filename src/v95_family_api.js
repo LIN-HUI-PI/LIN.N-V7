@@ -15,8 +15,43 @@ export const FAMILY_ROUTES = {
   '/api/family/children/create': 'POST',
   '/api/family/children/remove': 'POST',
   '/api/family/companion/start': 'POST',
-  '/api/family/companion/end': 'POST'
+  '/api/family/companion/end': 'POST',
+  '/api/family/audit': 'GET'
 };
+
+export const AUDIT_RETENTION = 180 * 86400; // seconds
+const AUDIT_LIST_MAX = 30;
+
+/**
+ * Append one guardian action to the audit log. Only action name, opaque child id and the
+ * granted minutes are stored. Never blocks the parent's action if the table is missing.
+ */
+export async function audit(env, userId, action, childId = null, detail = null) {
+  try {
+    const t = now();
+    await env.DB.prepare('DELETE FROM guardian_audit WHERE created_at<?').bind(t - AUDIT_RETENTION).run();
+    await env.DB.prepare(
+      'INSERT INTO guardian_audit(user_id,action,child_id,detail,created_at) VALUES(?,?,?,?,?)'
+    ).bind(userId, action, childId, detail, t).run();
+  } catch (e) { console.warn('audit_write_failed', action); }
+}
+
+async function listAudit(env, user) {
+  let rows;
+  try {
+    rows = await env.DB.prepare(
+      'SELECT a.action,a.detail,a.created_at,c.nickname FROM guardian_audit a ' +
+      'LEFT JOIN children c ON c.id=a.child_id AND c.guardian_user_id=a.user_id ' +
+      'WHERE a.user_id=? ORDER BY a.id DESC LIMIT ?'
+    ).bind(user.id, AUDIT_LIST_MAX).all();
+  } catch { return deny(503, 'audit_unavailable', '操作紀錄尚未啟用。'); }
+  return respond({
+    ok: true, retentionDays: AUDIT_RETENTION / 86400,
+    entries: (rows.results || []).map(r => ({
+      action: r.action, at: r.created_at, minutes: r.detail ?? null, child: r.nickname ?? null
+    }))
+  });
+}
 
 const hasDeclaration = async (env, userId) => {
   const row = await env.DB.prepare(
@@ -76,6 +111,7 @@ async function createChild(req, env, user) {
   await env.DB.prepare(
     'INSERT INTO children(id,guardian_user_id,nickname,avatar,created_at) VALUES(?,?,?,?,?)'
   ).bind(id, user.id, nickname, body.avatar, now()).run();
+  await audit(env, user.id, 'child_create', id);
   return respond({ ok: true, child: { id, nickname, avatar: body.avatar, activeFor: 0 } });
 }
 
@@ -83,9 +119,11 @@ async function removeChild(req, env, user) {
   const body = await readJson(req);
   const child = body && await ownChild(env, user.id, body.childId);
   if (!child) return deny(404, 'child_not_found', '找不到這個孩子檔案。');
+  // Real purge: sessions and codes, then the profile row itself (nickname and avatar included).
   await revokeChildAccess(env, { childId: child.id });
-  await env.DB.prepare('UPDATE children SET revoked_at=? WHERE id=? AND guardian_user_id=?')
-    .bind(now(), child.id, user.id).run();
+  await env.DB.prepare('DELETE FROM children WHERE id=? AND guardian_user_id=?')
+    .bind(child.id, user.id).run();
+  await audit(env, user.id, 'child_remove', child.id);
   return respond({ ok: true });
 }
 
@@ -112,6 +150,7 @@ async function startCompanion(req, env, user) {
         'INSERT INTO child_entry_codes(code_hash,child_id,guardian_user_id,session_minutes,expires_at,created_at) ' +
         'VALUES(?,?,?,?,?,?)'
       ).bind(hash, child.id, user.id, minutes, t + CODE_TTL, t).run();
+      await audit(env, user.id, 'companion_start', child.id, minutes);
       return respond({
         ok: true, code, codeExpiresIn: CODE_TTL, sessionMinutes: minutes,
         notice: '請陪在孩子身旁，把這組代碼輸入孩子入口。代碼只能用一次。'
@@ -126,11 +165,13 @@ async function endCompanion(req, env, user) {
   const child = body && await ownChild(env, user.id, body.childId);
   if (!child) return deny(404, 'child_not_found', '找不到這個孩子檔案。');
   await revokeChildAccess(env, { childId: child.id });
+  await audit(env, user.id, 'companion_end', child.id);
   return respond({ ok: true });
 }
 
 export async function handleFamily(req, env, user, pathname) {
   if (pathname === '/api/family/children') return listChildren(env, user);
+  if (pathname === '/api/family/audit') return listAudit(env, user);
   if (pathname === '/api/family/children/create') return createChild(req, env, user);
   if (pathname === '/api/family/children/remove') return removeChild(req, env, user);
   if (pathname === '/api/family/companion/start') return startCompanion(req, env, user);
