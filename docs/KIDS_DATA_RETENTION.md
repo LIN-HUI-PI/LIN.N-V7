@@ -30,7 +30,7 @@ Real name, email, birth date, school, address, photo, location, audio, typed que
 ## Open items to verify
 
 - Cloudflare Workers Logs/observability: confirm disabled in the dashboard for `neluun-v95-kids-test`; request metadata (IP) is processed by Cloudflare as host.
-- D1 backups / Time Travel retention window: confirm and state exact figure in the policy.
+- D1 Time Travel window is plan-bound: 7 days on Workers Free, 30 days on Workers Paid (Cloudflare docs, d1/platform/limits). Account is on Workers Free as of 2026-12-06, so the policy states 7 days; update the policy text if the plan changes.
 - Support mailbox handling of child-data requests: process and response time.
 - Guardian declare/withdraw and TOTP removal are not yet written to `guardian_audit` (needs hook in `src/v95_parent_api.js`, adult Worker).
 - Separate production D1 and fresh peppers before launch (LAUNCH_CHECKLIST section 1).
