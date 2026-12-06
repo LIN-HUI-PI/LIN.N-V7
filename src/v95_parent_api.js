@@ -5,7 +5,7 @@
  */
 import base from './index.js';
 import { pepperFingerprint, readJson } from './v95_family_shared.js';
-import { FAMILY_ROUTES, handleFamily, revokeChildAccess } from './v95_family_api.js';
+import { FAMILY_ROUTES, handleFamily, revokeChildAccess, audit } from './v95_family_api.js';
 import { newSecret, base32, matchStep, sealSecret, openSecret, otpauthUri,
   recoveryCode, RECOVERY_RE } from './v95_totp.js';
 
@@ -189,8 +189,10 @@ async function totpVerify(req, env, user) {
 }
 async function totpRemove(env, user) {
   if (!(await access(env, user)).adultAccess) return deny(403, 'adult_locked', '需要先通過二次驗證。請重新整理本頁。');
+  const wasEnrolled = await totpEnrolled(env, user.id);
   await env.DB.prepare('DELETE FROM parent_totp WHERE user_id=?').bind(user.id).run();
   await env.DB.prepare('DELETE FROM parent_totp_recovery WHERE user_id=?').bind(user.id).run();
+  if (wasEnrolled) await audit(env, user.id, 'totp_remove');
   return respond({ ok: true, enrolled: false });
 }
 async function challenge(req, env, user) {
@@ -341,6 +343,8 @@ export default {
         // Withdrawing the guardian declaration ends every child session at once.
         if (pathname === '/api/guardian/withdraw' && result.ok)
           await revokeChildAccess(env, { guardianId: user.id });
+        if (result.ok && pathname === '/api/guardian/declare') await audit(env, user.id, 'guardian_declare');
+        if (result.ok && pathname === '/api/guardian/withdraw') await audit(env, user.id, 'guardian_withdraw');
         return result;
       }
       if (pathname === '/api/parent/status') {
