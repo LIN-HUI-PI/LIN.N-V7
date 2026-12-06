@@ -54,6 +54,20 @@ export async function readJson(req, max = 1024) {
   } catch { return null; }
 }
 
+/**
+ * Retention housekeeping: expired child entry codes, expired child sessions and expired
+ * rate-limit counters are deleted. Called on child entry and on code generation, so nothing
+ * stays past its stated lifetime for longer than the next use of the service. Never throws.
+ */
+export async function housekeeping(env) {
+  const t = now();
+  try {
+    await env.DB.prepare('DELETE FROM child_entry_codes WHERE expires_at<=?').bind(t).run();
+    await env.DB.prepare('DELETE FROM child_sessions WHERE expires_at<=?').bind(t).run();
+    await env.DB.prepare('DELETE FROM rate_limits WHERE expires_at<=?').bind(t).run();
+  } catch { /* retention cleanup must never block the child or the parent */ }
+}
+
 /** Fixed-window counter in D1 (same table the adult Worker already uses). */
 export async function limit(env, label, max, seconds) {
   const window = Math.floor(now() / seconds);

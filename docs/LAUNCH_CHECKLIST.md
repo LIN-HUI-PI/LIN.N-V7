@@ -14,9 +14,9 @@ Legal items are engineering notes, not legal advice; have a lawyer review before
 - [~] Resend domain neluun.app Verified; set secret EMAIL_FROM to NELUUN <no-reply@neluun.app> on adult Worker
 - [ ] Test with a second real email account (non-owner)
 - [x] Account deletion (adult): delete user, children, sessions, TOTP, declarations (POST /api/account/delete, button in family.html)
-- [ ] Child profile deletion with data purge (profile deletion exists; verify cascade of sessions and learning records)
+- [x] Child profile deletion with data purge (row, sessions, codes hard-deleted; legacy soft-deleted rows purged by migration 0005; no server-side learning records exist yet)
 - [ ] Session/inactivity timeout review; logout-everywhere
-- [ ] Server-side audit log for guardian actions (declare, start/end companion, TOTP remove)
+- [~] Server-side audit log for guardian actions: child create/remove and companion start/end done (migration 0005, GET /api/family/audit, 180-day retention); declare/withdraw and TOTP remove still need a hook in src/v95_parent_api.js (adult Worker)
 - [ ] Backup and restore plan for D1; migrations applied via CI, not manually
 - [ ] Separate production D1 from test D1; production secrets regenerated (new OTP_PEPPER, SESSION_PEPPER)
 
@@ -38,14 +38,14 @@ Legal items are engineering notes, not legal advice; have a lawyer review before
 - [ ] Deep links / universal links if native
 
 ## 4. Children's privacy and store policy
-- [ ] Privacy policy (public URL), written for child data: what is collected, why, retention, deletion, parent rights
+- [~] Privacy policy (public URL), written for child data: draft 0.1 at site-public/kids-privacy.html (/kids-privacy.html); lawyer review pending
 - [ ] Terms of service
 - [ ] Parental consent flow reviewed against: Taiwan PDPA, COPPA (US), GDPR Art. 8 (EU), UK Children's Code if distributed there
 - [ ] Apple: Kids Category rules (no third-party ads/analytics, parental gate for external links and purchases), privacy nutrition labels, age rating questionnaire
 - [ ] Google Play: Families Policy, Data safety form, target audience and content declaration, account deletion URL
-- [ ] No tracking SDKs in child app; confirm no analytics cookies on child origin
-- [ ] Data minimization review (child nickname + avatar only; no real names, no email)
-- [ ] Data retention schedule (entry codes, sessions, learning records)
+- [x] No tracking SDKs in child app; static test in tests/kids_learn.test.js (still verify Workers Logs off in dashboard)
+- [x] Data minimization review (child nickname + avatar only; no real names, no email): docs/KIDS_DATA_RETENTION.md
+- [x] Data retention schedule (entry codes, sessions, audit, counters): docs/KIDS_DATA_RETENTION.md; expired rows purged by housekeeping()
 - [ ] Legal review by qualified lawyer
 
 ## 5. Learning content

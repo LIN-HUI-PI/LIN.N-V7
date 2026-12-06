@@ -93,6 +93,11 @@ a{color:#e8c58e}button:focus-visible,input:focus-visible,select:focus-visible{ou
       </select>
       <button id="add" type="button">新增孩子檔案</button>
     </details>
+    <details id="auditBox" class="panel">
+      <summary>操作紀錄</summary>
+      <div id="auditList"></div>
+      <p class="note">只記錄你的操作（新增、刪除孩子、開始與結束陪同）與時間，不含 IP 與孩子的學習內容。保存 180 天。</p>
+    </details>
     <details class="panel">
       <summary>孩子入口網址</summary>
       <p id="kidsUrl" style="word-break:break-all"></p>
@@ -196,11 +201,27 @@ a{color:#e8c58e}button:focus-visible,input:focus-visible,select:focus-visible{ou
       show('declBox',!d.declaration);show('kidsBox',d.declaration);
       $('kidsUrl').textContent=kidsUrl();
       render(d.children||[]);
+      auditPaint();
       $('addBox').open=(d.children||[]).length===0;
     }catch(e){
       if(e.code==='adult_locked'||e.code==='sign_in'){boot();return}
       msg(e.message);
     }
+  }
+  var AUDIT_TEXT={child_create:'新增孩子',child_remove:'刪除孩子',companion_start:'開始陪同',companion_end:'結束陪同'};
+  async function auditPaint(){
+    var box=$('auditList');
+    try{
+      var d=await api('/api/family/audit');
+      box.textContent='';
+      if(!(d.entries||[]).length){var e=document.createElement('p');e.className='note';e.textContent='目前沒有紀錄。';box.appendChild(e);return}
+      d.entries.forEach(function(x){
+        var p=document.createElement('p');
+        var t=new Date(x.at*1000).toLocaleString('zh-TW',{hour12:false});
+        p.textContent=t+'｜'+(AUDIT_TEXT[x.action]||x.action)+'｜'+(x.child||'（已刪除）')+(x.minutes?'｜'+x.minutes+' 分鐘':'');
+        box.appendChild(p);
+      });
+    }catch(e){box.textContent='';var n=document.createElement('p');n.className='note';n.textContent=e.message||'操作紀錄暫時無法讀取。';box.appendChild(n)}
   }
   function render(children){
     codeTimers.forEach(clearInterval);codeTimers=[];
