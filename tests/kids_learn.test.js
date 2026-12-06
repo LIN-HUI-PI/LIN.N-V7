@@ -39,3 +39,17 @@ test('Parent button only opens the adult family page; no other external hosts', 
 test('No tracking or third-party script on the child origin', () => {
   assert.ok(!/google-analytics|googletagmanager|gtag\(|fbq\(|segment|mixpanel|hotjar|<script[^>]+src=/i.test(html));
 });
+
+test('Child site uses one name, 學習助理, and no old product names or version labels', () => {
+  const index = readFileSync(new URL('../kids-public/index.html', import.meta.url), 'utf8');
+  const manifest = readFileSync(new URL('../kids-public/manifest.webmanifest', import.meta.url), 'utf8');
+  for (const [name, text] of [['learn', html], ['index', index], ['manifest', manifest]]) {
+    assert.ok(!/學習夥伴|學習助手|Learning Partner|Study Partner/.test(text), name + ' old name');
+    assert.ok(!/\bV7\b|V9\.\d/.test(text), name + ' version label');
+  }
+  assert.ok(html.includes('<strong>🌱 學習助理</strong>'));
+  assert.ok(html.includes('<title>NELUUN 學習助理</title>'));
+  assert.ok(html.includes("'學習助理：'"));
+  assert.ok(index.includes('NELUUN Learning Assistant'));
+  assert.ok(manifest.includes('NELUUN 學習助理'));
+});
