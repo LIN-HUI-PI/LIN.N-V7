@@ -62,3 +62,16 @@ test('Audit table stores no personal columns, as the page states', () => {
   assert.deepEqual(cols, ['id', 'user_id', 'action', 'child_id', 'detail', 'created_at']);
   assert.ok(FAMILY_ROUTES['/api/family/audit'] === 'GET');
 });
+
+test('Every audited action in the code is labelled in the parent page, the policy and the retention doc', () => {
+  const src = ['src/v95_family_api.js', 'src/v95_parent_api.js'].map(f => readFileSync(f, 'utf8')).join('\n');
+  const actions = [...new Set([...src.matchAll(/audit\(env,\s*[\w.]+,\s*'(\w+)'/g)].map(m => m[1]))].sort();
+  assert.deepEqual(actions, ['child_create', 'child_remove', 'companion_end', 'companion_start', 'guardian_declare', 'guardian_withdraw', 'totp_remove']);
+  const family = readFileSync('public/family.html', 'utf8');
+  for (const a of actions) {
+    assert.ok(family.includes(a + ':'), 'family.html label ' + a);
+    assert.ok(doc.includes(a), 'doc ' + a);
+  }
+  for (const phrase of ['聲明與撤回監護聲明', '移除驗證器', '新增孩子', '刪除孩子', '開始陪同', '結束陪同']) assert.ok(text.includes(phrase), phrase);
+  assert.ok(family.includes('AUDIT_NO_CHILD'), 'account-level actions are not shown as deleted children');
+});

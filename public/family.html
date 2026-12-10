@@ -96,7 +96,7 @@ a{color:#e8c58e}button:focus-visible,input:focus-visible,select:focus-visible{ou
     <details id="auditBox" class="panel">
       <summary>操作紀錄</summary>
       <div id="auditList"></div>
-      <p class="note">只記錄你的操作（新增、刪除孩子、開始與結束陪同）與時間，不含 IP 與孩子的學習內容。保存 180 天。</p>
+      <p class="note">只記錄你的重要操作（聲明與撤回監護聲明、移除驗證器、新增與刪除孩子、開始與結束陪同）與時間，不含 IP 與孩子的學習內容。保存 180 天。</p>
     </details>
     <details class="panel">
       <summary>孩子入口網址</summary>
@@ -208,7 +208,8 @@ a{color:#e8c58e}button:focus-visible,input:focus-visible,select:focus-visible{ou
       msg(e.message);
     }
   }
-  var AUDIT_TEXT={child_create:'新增孩子',child_remove:'刪除孩子',companion_start:'開始陪同',companion_end:'結束陪同'};
+  var AUDIT_TEXT={child_create:'新增孩子',child_remove:'刪除孩子',companion_start:'開始陪同',companion_end:'結束陪同',guardian_declare:'聲明為監護人',guardian_withdraw:'撤回監護聲明',totp_remove:'移除驗證器'};
+  var AUDIT_NO_CHILD={guardian_declare:1,guardian_withdraw:1,totp_remove:1};
   async function auditPaint(){
     var box=$('auditList');
     try{
@@ -218,7 +219,7 @@ a{color:#e8c58e}button:focus-visible,input:focus-visible,select:focus-visible{ou
       d.entries.forEach(function(x){
         var p=document.createElement('p');
         var t=new Date(x.at*1000).toLocaleString('zh-TW',{hour12:false});
-        p.textContent=t+'｜'+(AUDIT_TEXT[x.action]||x.action)+'｜'+(x.child||'（已刪除）')+(x.minutes?'｜'+x.minutes+' 分鐘':'');
+        p.textContent=t+'｜'+(AUDIT_TEXT[x.action]||x.action)+(AUDIT_NO_CHILD[x.action]?'':'｜'+(x.child||'（已刪除）'))+(x.minutes?'｜'+x.minutes+' 分鐘':'');
         box.appendChild(p);
       });
     }catch(e){box.textContent='';var n=document.createElement('p');n.className='note';n.textContent=e.message||'操作紀錄暫時無法讀取。';box.appendChild(n)}
