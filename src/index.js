@@ -268,7 +268,7 @@ async function aiChat(req, env) {
         body: JSON.stringify({
           model: aiModel(env), reasoning: { effort: 'none' },
           input: [
-            { role: 'system', content: '你是 NELUUN 成人個人助理。使用繁體中文，尊重使用者自主權，清楚、簡潔回答。切勿推斷未提供的敏感個人資訊；若涉及兒童私密資訊，請提醒避免提供。' },
+            { role: 'system', content: '你是 NELUUN 個人助理。使用繁體中文，尊重使用者自主權，清楚、簡潔回答。切勿推斷未提供的敏感個人資訊；若涉及兒童私密資訊，請提醒避免提供。' },
             { role: 'user', content: prompt },
           ],
           max_output_tokens: 320, store: false,
