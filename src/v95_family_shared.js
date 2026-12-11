@@ -7,6 +7,9 @@ export const CODE_TTL = 600;                 // an entry code is valid for 10 mi
 export const SESSION_CHOICES = [30, 45, 60]; // minutes a parent may grant, hard maximum 60
 export const MAX_CHILDREN = 6;
 export const AVATARS = ['cat', 'rabbit', 'bear', 'fox', 'panda', 'owl'];
+export const AI_COLORS = ['green', 'blue', 'pink', 'yellow', 'purple', 'orange'];
+export const AI_PURPOSES = ['art', 'fashion', 'science', 'coding', 'story', 'architecture', 'color', 'invention'];
+export const AI_VERSIONS_KEPT = 20;
 export const now = () => Math.floor(Date.now() / 1000);
 
 const baseHeaders = {
@@ -93,6 +96,9 @@ export function cleanNickname(value) {
   const text = raw.normalize('NFKC').trim().replace(/ +/g, ' ');
   return /^[\p{L}\p{N} _-]{1,12}$/u.test(text) ? text : null;
 }
+
+/** A child's small AI gets a name under the same rules as a nickname. */
+export const cleanAiName = value => (typeof value === 'string' ? cleanNickname(value) : null);
 
 /** Minutes of child access a parent can grant; anything else is refused. */
 export function cleanMinutes(value) {

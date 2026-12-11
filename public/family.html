@@ -96,7 +96,7 @@ a{color:#e8c58e}button:focus-visible,input:focus-visible,select:focus-visible{ou
     <details id="auditBox" class="panel">
       <summary>操作紀錄</summary>
       <div id="auditList"></div>
-      <p class="note">只記錄你的重要操作（聲明與撤回監護聲明、移除驗證器、新增與刪除孩子、開始與結束陪同）與時間，不含 IP 與孩子的學習內容。保存 180 天。</p>
+      <p class="note">只記錄你的重要操作（聲明與撤回監護聲明、移除驗證器、新增與刪除孩子、清除孩子的創作、開始與結束陪同）與時間，不含 IP 與孩子的學習內容。保存 180 天。</p>
     </details>
     <details class="panel">
       <summary>孩子入口網址</summary>
@@ -208,7 +208,7 @@ a{color:#e8c58e}button:focus-visible,input:focus-visible,select:focus-visible{ou
       msg(e.message);
     }
   }
-  var AUDIT_TEXT={child_create:'新增孩子',child_remove:'刪除孩子',companion_start:'開始陪同',companion_end:'結束陪同',guardian_declare:'聲明為監護人',guardian_withdraw:'撤回監護聲明',totp_remove:'移除驗證器'};
+  var AUDIT_TEXT={child_create:'新增孩子',child_remove:'刪除孩子',child_ai_clear:'清除孩子的創作',companion_start:'開始陪同',companion_end:'結束陪同',guardian_declare:'聲明為監護人',guardian_withdraw:'撤回監護聲明',totp_remove:'移除驗證器'};
   var AUDIT_NO_CHILD={guardian_declare:1,guardian_withdraw:1,totp_remove:1};
   async function auditPaint(){
     var box=$('auditList');
@@ -253,6 +253,12 @@ a{color:#e8c58e}button:focus-visible,input:focus-visible,select:focus-visible{ou
       var end=document.createElement('button');end.type='button';end.className='secondary';end.textContent='結束陪同，立刻登出孩子';
       end.onclick=async function(){try{await api('/api/family/companion/end','POST',{childId:c.id});codeArea.textContent='';refresh()}catch(e){msg(e.message)}};
       box.appendChild(end);
+      var clr=document.createElement('button');clr.type='button';clr.className='secondary';clr.textContent='清除孩子的創作（小 AI 與版本紀錄）';
+      clr.onclick=async function(){
+        if(!confirm('確定清除「'+c.nickname+'」的小 AI 與所有版本紀錄？無法復原。'))return;
+        try{await api('/api/family/children/ai-clear','POST',{childId:c.id});msg('已清除。')}catch(e){msg(e.message)}
+      };
+      box.appendChild(clr);
       var rm=document.createElement('button');rm.type='button';rm.className='danger';rm.textContent='刪除這個孩子檔案';
       rm.onclick=async function(){
         if(!confirm('確定刪除「'+c.nickname+'」？孩子會立刻被登出，且無法復原。'))return;

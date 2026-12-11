@@ -57,6 +57,10 @@ Legal items are engineering notes, not legal advice; have a lawyer review before
 ## 6. AI features (currently OFF for child)
 - [ ] Vendor selection (adult and child separately)
 - [ ] Gateway: API key server-side only, per-user and global spend caps, request logging policy
+- [x] Little AI Studio v0.1 (child's own small AI): fixed colour/purpose lists, name 1-12 chars, no free text, no images, no model call, private by default, guardian can clear creations (audited)
+- [ ] Little AI Studio: apply migrations/0006_child_ai.sql to the child D1 database before deploy
+- [ ] Little AI Studio: before store submission, update store privacy labels for the small AI name/colour/purpose
+- [ ] Little AI Studio: public sharing or exhibition stays out until review of child-content moderation
 - [ ] Child AI: input/output safety filtering, topic limits, no personal data in prompts, parent opt-in, session-bound
 - [ ] Prompt-injection and abuse testing
 - [ ] Disclosure text in app and privacy policy

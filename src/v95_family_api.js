@@ -14,6 +14,7 @@ export const FAMILY_ROUTES = {
   '/api/family/children': 'GET',
   '/api/family/children/create': 'POST',
   '/api/family/children/remove': 'POST',
+  '/api/family/children/ai-clear': 'POST',
   '/api/family/companion/start': 'POST',
   '/api/family/companion/end': 'POST',
   '/api/family/audit': 'GET'
@@ -127,6 +128,16 @@ async function removeChild(req, env, user) {
   return respond({ ok: true });
 }
 
+async function clearChildAi(req, env, user) {
+  const body = await readJson(req);
+  const child = body && await ownChild(env, user.id, body.childId);
+  if (!child) return deny(404, 'child_not_found', '找不到這個孩子檔案。');
+  await env.DB.prepare('DELETE FROM child_ai_versions WHERE child_id=?').bind(child.id).run();
+  await env.DB.prepare('DELETE FROM child_ai WHERE child_id=?').bind(child.id).run();
+  await audit(env, user.id, 'child_ai_clear', child.id);
+  return respond({ ok: true });
+}
+
 async function startCompanion(req, env, user) {
   const body = await readJson(req);
   const child = body && await ownChild(env, user.id, body.childId);
@@ -173,6 +184,7 @@ export async function handleFamily(req, env, user, pathname) {
   if (pathname === '/api/family/audit') return listAudit(env, user);
   if (pathname === '/api/family/children/create') return createChild(req, env, user);
   if (pathname === '/api/family/children/remove') return removeChild(req, env, user);
+  if (pathname === '/api/family/children/ai-clear') return clearChildAi(req, env, user);
   if (pathname === '/api/family/companion/start') return startCompanion(req, env, user);
   if (pathname === '/api/family/companion/end') return endCompanion(req, env, user);
   return deny(404, 'unknown_endpoint', '找不到 API。');

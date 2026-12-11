@@ -7,7 +7,7 @@
  * Secrets needed: OTP_PEPPER (must equal the adult Worker's value) and SESSION_PEPPER.
  */
 import {
-  ACTIVE_DECLARATION, KID_COOKIE, childTokenHash, deny, entryCodeHash, housekeeping, limit, now,
+  AI_COLORS, AI_PURPOSES, AI_VERSIONS_KEPT, ACTIVE_DECLARATION, cleanAiName, KID_COOKIE, childTokenHash, deny, entryCodeHash, housekeeping, limit, now,
   pepperFingerprint, randomHex, readJson, respond, sameOrigin
 } from './v95_family_shared.js';
 
@@ -79,6 +79,43 @@ async function enter(req, env) {
   );
 }
 
+async function studioRead(req, env) {
+  const s = await childSession(req, env);
+  if (!s) return deny(401, 'not_in_session', '請先請爸爸媽媽陪你進入。');
+  const ai = await env.DB.prepare('SELECT name,color,purpose FROM child_ai WHERE child_id=?').bind(s.child_id).first();
+  const rows = await env.DB.prepare(
+    'SELECT name,color,purpose,created_at FROM child_ai_versions WHERE child_id=? ORDER BY id DESC LIMIT ?'
+  ).bind(s.child_id, AI_VERSIONS_KEPT).all();
+  return respond({ ok: true, ai: ai || null, versions: rows.results || [], childAIEnabled: false });
+}
+
+async function studioSave(req, env) {
+  if (!sameOrigin(req)) return deny(403, 'origin_required', '來源驗證失敗。');
+  const s = await childSession(req, env);
+  if (!s) return deny(401, 'not_in_session', '請先請爸爸媽媽陪你進入。');
+  if (!(await limit(env, 'studio:' + s.child_id, 40, 3600))) return deny(429, 'try_later', '今天先休息一下，晚點再來改。');
+  const body = await readJson(req);
+  const name = body && cleanAiName(body.name);
+  if (!name) return deny(400, 'invalid_name', '名字請用 1 到 12 個字，不要放真實姓名或信箱。');
+  if (!AI_COLORS.includes(body.color)) return deny(400, 'invalid_color', '請選一個顏色。');
+  if (!AI_PURPOSES.includes(body.purpose)) return deny(400, 'invalid_purpose', '請選一個用途。');
+  const t = now();
+  const cur = await env.DB.prepare('SELECT name,color,purpose FROM child_ai WHERE child_id=?').bind(s.child_id).first();
+  if (cur && cur.name === name && cur.color === body.color && cur.purpose === body.purpose)
+    return respond({ ok: true, changed: false });
+  await env.DB.prepare(
+    'INSERT INTO child_ai(child_id,name,color,purpose,created_at,updated_at) VALUES(?,?,?,?,?,?) ' +
+    'ON CONFLICT(child_id) DO UPDATE SET name=excluded.name,color=excluded.color,purpose=excluded.purpose,updated_at=excluded.updated_at'
+  ).bind(s.child_id, name, body.color, body.purpose, t, t).run();
+  await env.DB.prepare('INSERT INTO child_ai_versions(child_id,name,color,purpose,created_at) VALUES(?,?,?,?,?)')
+    .bind(s.child_id, name, body.color, body.purpose, t).run();
+  await env.DB.prepare(
+    'DELETE FROM child_ai_versions WHERE child_id=? AND id NOT IN ' +
+    '(SELECT id FROM child_ai_versions WHERE child_id=? ORDER BY id DESC LIMIT ?)'
+  ).bind(s.child_id, s.child_id, AI_VERSIONS_KEPT).run();
+  return respond({ ok: true, changed: true });
+}
+
 async function logout(req, env) {
   if (!sameOrigin(req)) return deny(403, 'origin_required', '來源驗證失敗。');
   const s = await childSession(req, env);
@@ -114,6 +151,8 @@ export default {
           return respond({ ok: true, pepper: await pepperFingerprint(env) }, 200,
             adultOk ? { 'access-control-allow-origin': origin } : {});
         }
+        if (path === '/api/kids/studio' && req.method === 'GET') return await studioRead(req, env);
+        if (path === '/api/kids/studio/save' && req.method === 'POST') return await studioSave(req, env);
         if (path === '/api/kids/enter' && req.method === 'POST') return await enter(req, env);
         if (path === '/api/kids/logout' && req.method === 'POST') return await logout(req, env);
         if (path === '/api/kids/chat')
@@ -131,6 +170,13 @@ export default {
         // Asset path without ".html": default html_handling rewrites it to learn.html (no redirect).
         const learn = new Request(new URL('/learn', url), req);
         return await assets(learn, env, { 'cache-control': 'no-store' });
+      }
+      if (path === '/studio.html' || path === '/studio') {
+        const s = await childSession(req, env);
+        if (!s) return new Response(null, {
+          status: 302, headers: { location: '/', 'cache-control': 'no-store' }
+        });
+        return await assets(new Request(new URL('/studio', url), req), env, { 'cache-control': 'no-store' });
       }
       return await assets(req, env, { 'cache-control': 'no-cache' });
     } catch {
