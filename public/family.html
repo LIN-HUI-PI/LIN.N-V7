@@ -127,7 +127,7 @@ a{color:#e8c58e}button:focus-visible,input:focus-visible,select:focus-visible{ou
 
   <details class="panel" id="checkBox">
     <summary>系統檢查</summary>
-    <p class="note">確認成人站與孩童站的密鑰一致。不一致時，孩子輸入代碼會一直失敗。</p>
+    <p class="note">確認個人助理站與學習助理站的密鑰一致。不一致時，孩子輸入代碼會一直失敗。</p>
     <button id="runCheck" type="button" class="secondary">開始檢查</button>
     <div id="checkOut"></div>
   </details>
@@ -139,7 +139,7 @@ a{color:#e8c58e}button:focus-visible,input:focus-visible,select:focus-visible{ou
     <input id="delEmail" type="email" autocomplete="off" autocapitalize="none">
     <button id="delGo" type="button" class="danger">永久刪除</button>
   </details>
-  <button id="lock" class="secondary" type="button">鎖定成人區</button>
+  <button id="lock" class="secondary" type="button">鎖定家長管理</button>
 </section>
 </main>
 <script>
@@ -161,7 +161,7 @@ a{color:#e8c58e}button:focus-visible,input:focus-visible,select:focus-visible{ou
     var h=location.hostname;
     if(h==='app.neluun.app')return 'https://kids.neluun.app';
     if(/\.workers\.dev$/.test(h))return 'https://neluun-v95-kids-test.'+h.split('.').slice(1).join('.');
-    return '（請填入孩童站的網址）';
+    return '（請填入學習助理站的網址）';
   }
   var mode='email';
   function setVerifyMode(m){
@@ -347,14 +347,14 @@ a{color:#e8c58e}button:focus-visible,input:focus-visible,select:focus-visible{ou
     var out=$('checkOut');out.textContent='';
     function line(t,good){var p=document.createElement('p');p.className='chk';var b=document.createElement('b');if(good===false)b.className='bad';b.textContent=t;p.appendChild(b);out.appendChild(p)}
     var a,k;
-    try{a=(await api('/api/parent/pepper-fp')).pepper}catch(e){line('成人站讀取失敗：'+e.message,false);return}
-    line('成人站密鑰指紋：'+a);
+    try{a=(await api('/api/parent/pepper-fp')).pepper}catch(e){line('個人助理站讀取失敗：'+e.message,false);return}
+    line('個人助理站密鑰指紋：'+a);
     var ku=kidsUrl();
-    if(ku.indexOf('http')!==0){line('孩童站網址尚未設定，無法比對。',false);return}
+    if(ku.indexOf('http')!==0){line('學習助理站網址尚未設定，無法比對。',false);return}
     try{var r=await fetch(ku+'/api/kids/health',{mode:'cors',credentials:'omit',cache:'no-store'});k=(await r.json()).pepper}
-    catch(e){line('連不上孩童站，或孩童站尚未更新到最新版。請到 Cloudflare 確認孩童站已重新部署後再檢查。',false);return}
-    if(!k){line('孩童站尚未設定密鑰（OTP_PEPPER）。',false);return}
-    line('孩童站密鑰指紋：'+k);
+    catch(e){line('連不上學習助理站，或學習助理站尚未更新到最新版。請到 Cloudflare 確認學習助理站已重新部署後再檢查。',false);return}
+    if(!k){line('學習助理站尚未設定密鑰（OTP_PEPPER）。',false);return}
+    line('學習助理站密鑰指紋：'+k);
     if(a===k)line('✓ 兩邊一致，密鑰沒有問題。');
     else line('✗ 不一致。請把兩個站的 OTP_PEPPER 設成同一串，儲存並重新部署後，再檢查一次。',false);
   };

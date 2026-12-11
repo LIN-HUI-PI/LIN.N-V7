@@ -22,19 +22,19 @@ export class ParentStepUpClient {
     try { response=await this.request(path,options); }
     catch {
       this.unlocked=false;
-      throw Error('驗證伺服器暫時無法連線，成人區保持鎖定。');
+      throw Error('驗證伺服器暫時無法連線，家長管理保持鎖定。');
     }
     let body;
     try{body=await response.json()}catch{
       this.unlocked=false;
-      throw Error('安全驗證回應異常，成人區保持鎖定。');
+      throw Error('安全驗證回應異常，家長管理保持鎖定。');
     }
     if(!response.ok||body?.ok!==true){
       this.unlocked=false;
       const known={
-        sign_in:'請先完成成人會員登入。',
+        sign_in:'請先完成個人助理登入。',
         invalid_code:'驗證碼錯誤或已過期。',
-        adult_locked:'成人區尚未驗證。',
+        adult_locked:'家長管理尚未驗證。',
         try_later:'嘗試過於頻繁，請稍後再試。',
         cooldown:'請稍後再要求驗證碼。',
         not_configured:'家長二次驗證尚未啟用。'
@@ -58,7 +58,7 @@ export class ParentStepUpClient {
     if(typeof code!=='string'||!/^[0-9]{6}$/.test(code)) throw Error('請輸入六位數驗證碼。');
     const data=await this.call('/api/parent/verify','POST',{code});
     this.unlocked=data.adultAccess===true && Number(data.expiresIn)>0;
-    if(!this.unlocked)throw Error('伺服器未核發成人區權限。');
+    if(!this.unlocked)throw Error('伺服器未核發家長管理權限。');
     return true;
   }
   async lock(){
