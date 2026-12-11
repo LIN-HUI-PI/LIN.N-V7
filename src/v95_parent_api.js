@@ -68,8 +68,8 @@ async function limit(env, label, max, seconds) {
 }
 async function sendEmail(env, email, code) {
   const mail = {
-    from: env.EMAIL_FROM, to: [email], subject: 'NELUUN 成人區安全驗證',
-    text: 'NELUUN 成人區安全驗證碼：' + code +
+    from: env.EMAIL_FROM, to: [email], subject: 'NELUUN 家長管理安全驗證',
+    text: 'NELUUN 家長管理安全驗證碼：' + code +
       '\n10 分鐘內有效。若不是你操作，請忽略此郵件。此驗證只確認信箱控制權。'
   };
   const response = await fetch('https://api.resend.com/emails', {
@@ -221,7 +221,7 @@ async function challenge(req, env, user) {
     ).bind(user.sessionHash, codeHash).run();
     return deny(502, 'email_unavailable', '驗證信暫時寄不出去。請稍後再試一次。');
   }
-  return respond({ ok: true, message: '已寄出成人區驗證碼。', expiresIn: OTP_TTL });
+  return respond({ ok: true, message: '已寄出家長管理驗證碼。', expiresIn: OTP_TTL });
 }
 async function verify(req, env, user) {
   if (await totpEnrolled(env, user.id)) return deny(409, 'use_totp', '你已啟用驗證器。請輸入驗證器 App 的 6 位數。');
@@ -304,7 +304,7 @@ export default {
     const family = pathname.startsWith('/api/family/');
     const accountDelete = pathname === '/api/account/delete';
     // The adult site never serves the child API: children use their own site.
-    if (pathname.startsWith('/api/kids/')) return deny(404, 'unknown_endpoint', '這裡沒有孩童入口。');
+    if (pathname.startsWith('/api/kids/')) return deny(404, 'unknown_endpoint', '這裡沒有學習助理入口。');
     if (!parent && !privateStatus && !logout && !sensitiveOld && !family && !accountDelete) return base.fetch(req, env);
     if (parent && !paths.has(pathname)) return deny(404, 'unknown_endpoint', '安全驗證路徑不存在。');
     if (family && !Object.hasOwn(FAMILY_ROUTES, pathname)) return deny(404, 'unknown_endpoint', '找不到 API。');
@@ -327,7 +327,7 @@ export default {
     if (!ready(env)) return deny(503, 'not_configured', '家長二次驗證尚未啟用。');
     try {
       const user = await identity(req, env);
-      if (!user) return deny(401, 'sign_in', '尚未登入。請先在成人入口用 Email 登入。');
+      if (!user) return deny(401, 'sign_in', '尚未登入。請先在個人助理入口用 Email 登入。');
       if (accountDelete) return await deleteAccount(req, env, user);
       if (family) {
         if (!(await access(env, user)).adultAccess)
@@ -367,7 +367,7 @@ export default {
       }
       if (privateStatus) {
         const grant = await accessOrOpen(env, user);
-        return grant.adultAccess ? respond(grant) : deny(403, 'adult_locked', '成人區已鎖定。');
+        return grant.adultAccess ? respond(grant) : deny(403, 'adult_locked', '家長管理已鎖定。');
       }
       return deny(404, 'unknown_endpoint', '找不到 API。');
     } catch {

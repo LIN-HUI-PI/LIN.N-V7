@@ -103,7 +103,7 @@ export default {
     const path = url.pathname;
     try {
       if (path.startsWith('/api/')) {
-        if (!ready(env)) return deny(503, 'not_configured', '孩童入口尚未啟用。');
+        if (!ready(env)) return deny(503, 'not_configured', '學習助理入口尚未啟用。');
         if (path === '/api/kids/me' && req.method === 'GET') return await me(req, env);
         if (path === '/api/kids/health' && req.method === 'GET') {
           // Fingerprint only (never the secret). Readable cross-origin by the adult site's check page only.
