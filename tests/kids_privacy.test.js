@@ -50,7 +50,7 @@ test('Every table in the retention doc exists in a migration, and every child-da
   const created = new Set([...sql.matchAll(/CREATE TABLE IF NOT EXISTS (\w+)/g)].map(m => m[1]));
   const serverPart = doc.split('## Stored on the child device')[0];
   const documented = [...serverPart.matchAll(/\| `(\w+)` \|/g)].map(m => m[1]);
-  assert.deepEqual(new Set(documented), new Set(['children', 'child_entry_codes', 'child_sessions', 'guardian_audit', 'rate_limits']));
+  assert.deepEqual(new Set(documented), new Set(['children', 'child_entry_codes', 'child_sessions', 'child_ai', 'child_ai_versions', 'guardian_audit', 'rate_limits']));
   for (const t of documented) assert.ok(created.has(t), t);
   for (const t of ['children', 'child_entry_codes', 'child_sessions', 'guardian_audit']) assert.ok(created.has(t));
 });
@@ -66,12 +66,12 @@ test('Audit table stores no personal columns, as the page states', () => {
 test('Every audited action in the code is labelled in the parent page, the policy and the retention doc', () => {
   const src = ['src/v95_family_api.js', 'src/v95_parent_api.js'].map(f => readFileSync(f, 'utf8')).join('\n');
   const actions = [...new Set([...src.matchAll(/audit\(env,\s*[\w.]+,\s*'(\w+)'/g)].map(m => m[1]))].sort();
-  assert.deepEqual(actions, ['child_create', 'child_remove', 'companion_end', 'companion_start', 'guardian_declare', 'guardian_withdraw', 'totp_remove']);
+  assert.deepEqual(actions, ['child_ai_clear', 'child_create', 'child_remove', 'companion_end', 'companion_start', 'guardian_declare', 'guardian_withdraw', 'totp_remove']);
   const family = readFileSync('public/family.html', 'utf8');
   for (const a of actions) {
     assert.ok(family.includes(a + ':'), 'family.html label ' + a);
     assert.ok(doc.includes(a), 'doc ' + a);
   }
-  for (const phrase of ['聲明與撤回監護聲明', '移除驗證器', '新增孩子', '刪除孩子', '開始陪同', '結束陪同']) assert.ok(text.includes(phrase), phrase);
+  for (const phrase of ['聲明與撤回監護聲明', '移除驗證器', '新增孩子', '刪除孩子', '清除孩子的創作', '開始陪同', '結束陪同']) assert.ok(text.includes(phrase), phrase);
   assert.ok(family.includes('AUDIT_NO_CHILD'), 'account-level actions are not shown as deleted children');
 });

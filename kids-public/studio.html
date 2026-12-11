@@ -1,0 +1,111 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f5f6f1"><link rel="manifest" href="/manifest.webmanifest"><title>我的小 AI｜NELUUN 學習助理</title>
+<style>
+:root{--bg:#f5f6f1;--ink:#263c37;--muted:#60736b;--green:#356c59;--pale:#e4efe8;--line:#dbe4dc}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif}
+#bar{position:sticky;top:0;z-index:5;background:#356c59;color:#fff;padding:8px 14px;font:700 14px/1.4 sans-serif;display:flex;justify-content:space-between}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:8px 0}h2{font-size:18px;margin:20px 0 8px}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button,a.btn{font:inherit;border:1px solid var(--line);background:#fff;color:var(--ink);padding:10px 14px;border-radius:14px;min-height:44px;text-decoration:none;display:inline-block}
+button.primary{background:var(--green);color:#fff;border-color:var(--green)}
+button[aria-pressed=true]{outline:3px solid var(--green);background:var(--pale)}
+input{font:inherit;width:100%;padding:12px;border:1px solid var(--line);border-radius:12px}
+.sw{width:44px;height:44px;border-radius:50%;padding:0;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.sw[aria-pressed=true]{box-shadow:0 0 0 4px var(--green)}
+.note{color:var(--muted);font-size:14px}.err{color:#a33}.hidden{display:none}
+.face{width:72px;height:72px;border-radius:24px;display:grid;place-items:center;font-size:36px;margin-bottom:8px}
+.idea{background:var(--pale);border-radius:14px;padding:12px;margin-top:10px}
+ul{padding-left:20px}
+</style></head><body>
+<div id="bar"><span id="kidName">　</span><span id="kidLeft"></span></div>
+<main>
+<p><a class="btn" href="/learn">← 回學習助理</a></p>
+<section id="make" class="hidden">
+  <h1>創造我的小 AI</h1>
+  <div class="card">
+    <label for="nm"><b>我的 AI 叫什麼名字？</b></label>
+    <input id="nm" maxlength="12" autocomplete="off" placeholder="1 到 12 個字">
+    <p class="note">請不要用真實姓名或電子郵件。</p>
+    <p><b>選我的 AI 顏色</b></p><div class="row" id="colors"></div>
+    <p><b>我希望它可以幫我做什麼？</b></p><div class="row" id="purposes"></div>
+    <p id="err" class="err" role="alert"></p>
+    <button id="save" class="primary" type="button">創造我的 AI</button>
+  </div>
+</section>
+<section id="mine" class="hidden">
+  <div class="card">
+    <div class="face" id="face">🤖</div>
+    <h1 id="aiName"></h1><div class="note" id="aiPurpose"></div>
+    <div class="idea" id="idea">按下面的按鈕，我會給你一個點子。</div>
+    <p class="row"><button id="more" class="primary" type="button">給我一個點子</button><button id="edit" type="button">改名字、顏色或用途</button></p>
+    <p class="note">這個小 AI 現在還不會上網，也不會自己思考。它給的點子是我們事先準備好的，而且只有你和爸爸媽媽看得到。</p>
+  </div>
+  <h2>我的作品：我怎麼改進我的 AI</h2>
+  <div class="card"><ul id="versions"></ul><p class="note" id="vnote"></p></div>
+</section>
+</main>
+<script>
+(function(){
+var COLORS={green:'#7fbf9d',blue:'#7fb2e5',pink:'#f2a3c0',yellow:'#f4d36b',purple:'#b79be0',orange:'#f2a96b'};
+var CNAME={green:'綠色',blue:'藍色',pink:'粉紅色',yellow:'黃色',purple:'紫色',orange:'橘色'};
+var PURPOSES={art:['🎨','藝術創作'],fashion:['👗','服裝設計'],science:['🔬','科學探索'],coding:['💻','程式設計'],story:['📖','故事創作'],architecture:['🏠','建築設計'],color:['🌈','色彩研究'],invention:['💡','發明實驗']};
+var IDEAS={
+art:['用三種顏色畫一個今天的心情。','只用圓形畫一隻動物。','把一個普通的杯子畫成會說話的樣子。'],
+fashion:['設計一件給雨天穿的外套，它有什麼特別的口袋？','用三種布料搭配一套給朋友的衣服。','把一件舊衣服想成新的樣子，只改兩個地方。'],
+science:['猜猜看：冰塊放在太陽下和陰影下，哪個先融化？寫下你的猜想，再試試看。','觀察一棵植物三天，每天畫下它的樣子。','找出家裡三樣會浮在水上的東西，再猜猜為什麼。'],
+coding:['想一個小遊戲：誰追誰？怎麼算贏？先畫出規則。','寫下做三明治的步驟，像在教機器人一樣清楚。','設計一個按鈕，按下去會發生什麼事？'],
+story:['有一個會迷路的影子，它想去哪裡？','寫一個只有三句話的故事，第三句要讓人驚訝。','你的小 AI 第一天上學，遇到了什麼？'],
+architecture:['畫一間給鳥住的房子，門要開在哪裡？','用積木或紙盒蓋一座橋，看看能承受多少重量。','設計一個下雨天也能玩的遊樂場。'],
+color:['找出家裡五種綠色，它們哪裡不一樣？','把兩種顏色混在一起，會變成什麼？記下來。','哪些顏色讓你覺得熱？哪些覺得涼？'],
+invention:['發明一個幫你整理書包的小機器，它怎麼運作？','想一個讓早上起床更容易的發明。','把兩個不相關的東西合在一起，會發明出什麼？']
+};
+var $=function(i){return document.getElementById(i)};
+var state={ai:null,color:'green',purpose:'art',n:0,left:null};
+function leave(){location.replace('/')}
+function paintLeft(){if(state.left===null)return;var m=Math.floor(state.left/60),s=state.left%60;$('kidLeft').textContent='剩 '+m+':'+String(s).padStart(2,'0')}
+async function check(){
+  try{var r=await fetch('/api/kids/me',{credentials:'same-origin',cache:'no-store'});var d=await r.json();
+    if(!d.authenticated)return leave();
+    $('kidName').textContent='學習中：'+d.nickname;state.left=d.expiresIn;paintLeft();
+  }catch(e){}
+}
+setInterval(function(){if(state.left!==null){state.left=Math.max(0,state.left-1);paintLeft();if(state.left<=0)leave()}},1000);
+setInterval(check,30000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)check()});
+function post(path,body){return fetch(path,{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json()})}
+function buildPickers(){
+  var c=$('colors'),p=$('purposes');c.textContent='';p.textContent='';
+  Object.keys(COLORS).forEach(function(k){var b=document.createElement('button');b.type='button';b.className='sw';b.style.background=COLORS[k];b.setAttribute('aria-label',CNAME[k]);b.setAttribute('aria-pressed',String(state.color===k));b.onclick=function(){state.color=k;buildPickers()};c.appendChild(b)});
+  Object.keys(PURPOSES).forEach(function(k){var b=document.createElement('button');b.type='button';b.textContent=PURPOSES[k][0]+' '+PURPOSES[k][1];b.setAttribute('aria-pressed',String(state.purpose===k));b.onclick=function(){state.purpose=k;buildPickers()};p.appendChild(b)});
+}
+function showMake(){$('make').classList.remove('hidden');$('mine').classList.add('hidden');
+  if(state.ai){$('nm').value=state.ai.name;state.color=state.ai.color;state.purpose=state.ai.purpose}
+  $('save').textContent=state.ai?'儲存修改':'創造我的 AI';buildPickers()}
+function showMine(versions){
+  $('make').classList.add('hidden');$('mine').classList.remove('hidden');
+  var a=state.ai,f=$('face');f.style.background=COLORS[a.color]||'#ddd';f.textContent=PURPOSES[a.purpose]?PURPOSES[a.purpose][0]:'🤖';
+  $('aiName').textContent=a.name;$('aiPurpose').textContent='幫我做：'+(PURPOSES[a.purpose]?PURPOSES[a.purpose][1]:'');
+  var ul=$('versions');ul.textContent='';
+  (versions||[]).forEach(function(v){var li=document.createElement('li');
+    li.textContent=new Date(v.created_at*1000).toLocaleDateString('zh-TW')+'｜'+v.name+'｜'+(CNAME[v.color]||'')+'｜'+(PURPOSES[v.purpose]?PURPOSES[v.purpose][1]:'');ul.appendChild(li)});
+  $('vnote').textContent=(versions||[]).length?'':'還沒有紀錄。';
+}
+async function load(){
+  var r=await fetch('/api/kids/studio',{credentials:'same-origin',cache:'no-store'});
+  if(r.status===401)return leave();
+  var d=await r.json();state.ai=d.ai;
+  if(d.ai)showMine(d.versions);else showMake();
+}
+$('save').onclick=async function(){
+  $('err').textContent='';var b=$('save');b.disabled=true;
+  try{var d=await post('/api/kids/studio/save',{name:$('nm').value,color:state.color,purpose:state.purpose});
+    if(!d.ok){$('err').textContent=d.message||'儲存失敗，請再試一次。';return}
+    await load();
+  }catch(e){$('err').textContent='現在連不上，請稍後再試。'}finally{b.disabled=false}
+};
+$('edit').onclick=showMake;
+$('more').onclick=function(){var l=IDEAS[state.ai.purpose]||IDEAS.art;$('idea').textContent=l[state.n%l.length];state.n++};
+check();load();
+})();
+</script></body></html>
