@@ -14,6 +14,15 @@
  *   NELUUN_V95_PARENT_STEP_UP    "true" turns on adult step-up + family routes (adult Worker)
  * The vars written below REPLACE dashboard variables on every deploy, so the switch must be
  * set as a build variable here, not only in the Worker's Settings page.
+ * PRODUCTION (separate Workers, separate D1, only from Git branch `production`):
+ * ADULT Worker `neluun-adult`
+ *   Build command:  node scripts/prepare_v95_worker.mjs prod-adult
+ *   Deploy command: npx wrangler deploy --config wrangler.prod.adult.generated.jsonc
+ * CHILD Worker `neluun-kids`
+ *   Build command:  node scripts/prepare_v95_worker.mjs prod-kids
+ *   Deploy command: npx wrangler deploy --config wrangler.prod.kids.generated.jsonc
+ *   Build variable: NELUUN_PROD_D1_ID (the production D1 only). Test builds refuse branch `production`
+ *   and production builds refuse any other branch.
  * Never put keys or real D1 IDs into git.
  */
 import {mkdtempSync,cpSync,readFileSync,writeFileSync,rmSync,existsSync} from 'node:fs';
@@ -21,14 +30,22 @@ import {execFileSync} from 'node:child_process';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 
-const target=(process.argv[2]||'adult').toLowerCase();
-if(!['adult','kids','site'].includes(target))throw Error('Unknown build target. Use no argument, "kids" or "site".');
+// Targets: adult | kids | site (TEST Workers, branch neluun-v9-5-safety, TEST D1)
+//          prod-adult | prod-kids (PRODUCTION Workers, branch production, PRODUCTION D1)
+const raw=(process.argv[2]||'adult').toLowerCase();
+const PROD=raw.startsWith('prod-');
+const target=PROD?raw.slice(5):raw;
+if(!['adult','kids','site'].includes(target)||(PROD&&target==='site'))
+  throw Error('Unknown build target. Use no argument, "kids", "site", "prod-adult" or "prod-kids".');
 const KIDS=target==='kids';
 const SITE=target==='site';
-const TEST_WORKER=SITE?'neluun-site':KIDS?'neluun-v95-kids-test':'neluun-v95-auth-test';
+const TEST_WORKER=PROD?(KIDS?'neluun-kids':'neluun-adult'):SITE?'neluun-site':KIDS?'neluun-v95-kids-test':'neluun-v95-auth-test';
 const stepUp=process.env.NELUUN_V95_PARENT_STEP_UP==='true'?'true':'false';
-const TEST_DB='neluun-v95-auth-isolated-test';
-const BRANCH='neluun-v9-5-safety';
+const TEST_DB=PROD?'neluun-prod':'neluun-v95-auth-isolated-test';
+const BRANCH=PROD?'production':'neluun-v9-5-safety';
+const D1_VAR=PROD?'NELUUN_PROD_D1_ID':'NELUUN_V95_TEST_D1_ID';
+const OUT_ADULT=PROD?'wrangler.prod.adult.generated.jsonc':'wrangler.v95.generated.jsonc';
+const OUT_KIDS=PROD?'wrangler.prod.kids.generated.jsonc':'wrangler.v95.kids.generated.jsonc';
 if(SITE){
   // Public signpost + policy pages. Static only: no code, no database, no secrets.
   const dist='v95-site';
@@ -44,8 +61,12 @@ if(SITE){
   process.exit(0);
 }
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const id=(process.env.NELUUN_V95_TEST_D1_ID||'').trim();
-if(!uuid.test(id))throw Error('Missing dedicated V9.5 TEST D1 ID build variable. Nothing deployed.');
+const id=(process.env[D1_VAR]||'').trim();
+if(!uuid.test(id))throw Error('Missing dedicated D1 ID build variable '+D1_VAR+'. Nothing deployed.');
+// A production build must never be pointed at the test database, or the other way round.
+const otherVar=PROD?'NELUUN_V95_TEST_D1_ID':'NELUUN_PROD_D1_ID';
+if((process.env[otherVar]||'').trim().toLowerCase()===id.toLowerCase())
+  throw Error('Production and test builds must use different D1 databases. Nothing deployed.');
 if(process.env.WORKERS_CI && process.env.WORKERS_CI_BRANCH!==BRANCH)
  throw Error('Unsafe Git branch for staging deploy. Nothing deployed.');
 if(KIDS){
@@ -66,7 +87,7 @@ if(KIDS){
     d1_databases:[{binding:'DB',database_name:TEST_DB,database_id:id,migrations_dir:'migrations'}],
     vars:{AI_ENABLED:'false'}
   };
-  writeFileSync('wrangler.v95.kids.generated.jsonc',JSON.stringify(config,null,2)+'\n');
+  writeFileSync(OUT_KIDS,JSON.stringify(config,null,2)+'\n');
   console.log('Prepared isolated V9.5 CHILD Worker assets and config. No deployment performed.');
   process.exit(0);
 }
@@ -103,9 +124,9 @@ try{
     d1_databases:[{binding:'DB',database_name:TEST_DB,database_id:id,migrations_dir:'migrations'}],
     vars:{AI_ENABLED:'false',PARENT_STEP_UP_ENABLED:stepUp,GLOBAL_AI_DAILY_LIMIT:'0',GLOBAL_AI_MONTHLY_LIMIT:'0'}
   };
-  writeFileSync('wrangler.v95.generated.jsonc',JSON.stringify(config,null,2)+'\n');
+  writeFileSync(OUT_ADULT,JSON.stringify(config,null,2)+'\n');
   console.log('Prepared isolated V9.5 ADULT Worker assets and config (PARENT_STEP_UP_ENABLED='+stepUp+'). No deployment performed.');
 }catch(e){
-  try{rmSync('wrangler.v95.generated.jsonc',{force:true})}catch{}
+  try{rmSync(OUT_ADULT,{force:true})}catch{}
   throw e;
 }finally{rmSync(temp,{recursive:true,force:true})}

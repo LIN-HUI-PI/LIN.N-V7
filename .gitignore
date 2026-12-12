@@ -13,3 +13,5 @@ wrangler.v95.kids.generated.jsonc
 v95-kids/
 wrangler.v95.site.generated.jsonc
 v95-site/
+wrangler.prod.adult.generated.jsonc
+wrangler.prod.kids.generated.jsonc
