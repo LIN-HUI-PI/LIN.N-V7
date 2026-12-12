@@ -156,6 +156,8 @@ async function verifyCode(req, env) {
   const keepSignedIn = body.rememberDevice === true;
   const duration = keepSignedIn ? SESSION_REMEMBER_SECONDS : SESSION_SHORT_SECONDS;
   const token = randomHex(32), tokenHash = await digest(env.SESSION_PEPPER + ':' + token);
+  // Retention: expired session rows are removed at each sign-in. Cleanup must never block login.
+  try { await env.DB.prepare('DELETE FROM sessions WHERE expires_at<=?').bind(now).run(); } catch { /* ignore */ }
   await env.DB.prepare('INSERT INTO sessions(token_hash,user_id,expires_at,created_at) VALUES(?,?,?,?)')
     .bind(tokenHash, user.id, now + duration, now).run();
   // A session cookie without Max-Age is used when the user did not opt into 30-day persistence.
