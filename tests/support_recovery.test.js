@@ -43,3 +43,9 @@ test('Runbook SQL removes the authenticator and codes, audits it, and leaves eve
   const a = db.prepare("SELECT user_id,action,child_id FROM guardian_audit").all();
   assert.deepEqual(a.map(x => ({ ...x })), [{ user_id: 'u1', action: 'totp_remove', child_id: null }]);
 });
+
+test('Runbook carries the three reply templates and the lookup step, and never asks for secrets', () => {
+  for (const t of ['確認重設驗證器', '已為您重設', '找不到這個信箱的帳號', 'SELECT email FROM users']) assert.ok(runbook.includes(t), t);
+  assert.ok(runbook.includes('不要寄來備用碼或驗證碼'));
+  assert.ok(!/請提供.{0,6}(備用碼|驗證碼|密碼)/.test(runbook));
+});
