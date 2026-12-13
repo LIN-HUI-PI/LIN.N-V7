@@ -121,6 +121,7 @@ a{color:#e8c58e}button:focus-visible,input:focus-visible,select:focus-visible{ou
       <div id="totpCodeList" class="codes"></div>
       <button id="totpSaved" type="button" class="secondary">我已保存備用碼</button>
     </div>
+    <p id="totpPre" class="note">開始前，請先在手機安裝驗證器 App。設定完成後會顯示 8 組備用碼，只顯示一次，請立刻抄寫或截圖保存到安全的地方，手機遺失時才進得來。</p>
     <button id="totpBegin" type="button">設定驗證器 App</button>
     <button id="totpRemove" type="button" class="danger hidden">移除驗證器</button>
   </details>
@@ -286,7 +287,7 @@ a{color:#e8c58e}button:focus-visible,input:focus-visible,select:focus-visible{ou
     var enrolled=false;
     try{enrolled=(await api('/api/parent/totp/status')).enrolled}catch(e){}
     $('totpState').textContent=enrolled?'已啟用。之後進入家長區，都用驗證器 App 的 6 位數確認。':'尚未啟用。啟用後，進入家長區改用手機驗證器 App 的 6 位數，免費、不需簡訊。';
-    show('totpBegin',!enrolled);show('totpRemove',enrolled);
+    show('totpBegin',!enrolled);show('totpPre',!enrolled);show('totpRemove',enrolled);
     if(enrolled){show('totpSetup',false)}
   }
   $('totpBegin').onclick=async function(){
@@ -295,7 +296,7 @@ a{color:#e8c58e}button:focus-visible,input:focus-visible,select:focus-visible{ou
       var r=await api('/api/parent/totp/begin','POST',{});
       $('totpSecret').textContent=r.secret.replace(/(.{4})/g,'$1 ').trim();
       $('totpLink').setAttribute('href',r.uri);
-      show('totpSetup',true);show('totpBegin',false);$('totpConfirmCode').focus();
+      show('totpSetup',true);show('totpBegin',false);show('totpPre',false);$('totpConfirmCode').focus();
     }catch(e){
       if(e.code==='adult_locked'){boot();return}
       msg(e.message);
