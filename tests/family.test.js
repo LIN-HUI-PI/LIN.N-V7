@@ -44,6 +44,7 @@ async function setup({ declare = true } = {}) {
     db.prepare('INSERT INTO sessions(token_hash,user_id,expires_at,created_at) VALUES(?,?,?,?)').run(hash, id, t + 3600, t);
   }
   if (declare) db.prepare('INSERT INTO guardian_declarations(user_id,declared_at,withdrawn_at,policy_version) VALUES(?,?,NULL,?)').run('user-a', t, 'v1');
+  Object.defineProperty(env, '_db', { value: db });
   return { db, env, assetsSeen };
 }
 async function unlock(db, sid = sidA) {
@@ -67,6 +68,7 @@ async function makeChild(env, nickname = 'Mimi') {
 }
 async function enterWithCode(env, childId, minutes = 45, ip) {
   const s = await json(await A(env, '/api/family/companion/start', { method: 'POST', body: { childId, minutes } }));
+  await unlock(env._db); // starting a companion locks the parent area; the parent verifies again
   assert.equal(s.status, 200, JSON.stringify(s.body));
   const e = await K(env, '/api/kids/enter', { method: 'POST', body: { code: s.body.code }, ip });
   const out = await json(e);
@@ -118,6 +120,7 @@ test('Entry code: 8 digits, stored hashed, one-time, expires, wrong code refused
   const { env, db } = await setup(); await unlock(db);
   const child = await makeChild(env);
   const s = await json(await A(env, '/api/family/companion/start', { method: 'POST', body: { childId: child, minutes: 45 } }));
+  await unlock(db); // starting a companion locks the parent area; the parent verifies again
   assert.match(s.body.code, /^[0-9]{8}$/);
   const stored = JSON.stringify(db.prepare('SELECT * FROM child_entry_codes').all());
   assert.ok(!stored.includes(s.body.code), 'plain code must never be stored');
@@ -128,6 +131,7 @@ test('Entry code: 8 digits, stored hashed, one-time, expires, wrong code refused
   assert.equal((await json(await K(env, '/api/kids/enter', { method: 'POST', body: { code: s.body.code } }))).status, 401);
   // expiry
   const s2 = await json(await A(env, '/api/family/companion/start', { method: 'POST', body: { childId: child, minutes: 30 } }));
+  await unlock(db); // starting a companion locks the parent area; the parent verifies again
   db.prepare('UPDATE child_entry_codes SET expires_at=?').run(now() - 1);
   assert.equal((await json(await K(env, '/api/kids/enter', { method: 'POST', body: { code: s2.body.code } }))).status, 401);
 });
@@ -197,6 +201,7 @@ test('Adult can end a session, delete a child, and cannot touch another family',
   assert.equal((await json(await K(env, '/api/kids/me', { cookie: r.cookie }))).body.authenticated, false);
   // delete child: session and codes gone, code unusable
   const s = await json(await A(env, '/api/family/companion/start', { method: 'POST', body: { childId: child, minutes: 30 } }));
+  await unlock(db); // starting a companion locks the parent area; the parent verifies again
   assert.equal((await A(env, '/api/family/children/remove', { method: 'POST', body: { childId: child } })).status, 200);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM child_entry_codes').get().n, 0);
   assert.equal((await json(await K(env, '/api/kids/enter', { method: 'POST', body: { code: s.body.code } }))).status, 401);
@@ -209,6 +214,7 @@ test('Withdrawing the guardian declaration ends every child session at once', as
   const c1 = await makeChild(env, 'one'), c2 = await makeChild(env, 'two');
   const a = await enterWithCode(env, c1), b = await enterWithCode(env, c2);
   const spare = await json(await A(env, '/api/family/companion/start', { method: 'POST', body: { childId: c1, minutes: 30 } }));
+  await unlock(db); // starting a companion locks the parent area; the parent verifies again
   const w = await A(env, '/api/guardian/withdraw', { method: 'POST' });
   assert.equal(w.status, 200);
   for (const r of [a, b]) assert.equal((await json(await K(env, '/api/kids/me', { cookie: r.cookie }))).body.authenticated, false);
@@ -398,6 +404,7 @@ test('Child entry code still works when one Worker has a padded OTP_PEPPER', asy
   const { env, db } = await setup(); await unlock(db);
   const id = await makeChild(env);
   const s = await json(await A(env, '/api/family/companion/start', { method: 'POST', body: { childId: id, minutes: 30 } }));
+  await unlock(db); // starting a companion locks the parent area; the parent verifies again
   const kidsEnv = { ...env, OTP_PEPPER: env.OTP_PEPPER + '\n' };
   const r = await json(await K(kidsEnv, '/api/kids/enter', { method: 'POST', body: { code: s.body.code } }));
   assert.equal(r.status, 200, JSON.stringify(r.body));
@@ -426,6 +433,7 @@ test('Account deletion: needs step-up and matching email; removes every row of t
   const child = await json(await A(env, '/api/family/children/create', { method: 'POST', body: { nickname: 'x', avatar: 'cat' } }));
   assert.equal(child.status, 200);
   await A(env, '/api/family/companion/start', { method: 'POST', body: { childId: (db.prepare('SELECT id FROM children').get()).id, minutes: 30 } });
+  await unlock(db); // starting a companion locks the parent area; the parent verifies again
   assert.equal((await A(env, '/api/account/delete', { method: 'POST', body: { confirmEmail: 'wrong@example.org' } })).status, 400);
   assert.equal(db.prepare('SELECT COUNT(*) n FROM users').get().n, 2);
   const res = await A(env, '/api/account/delete', { method: 'POST', body: { confirmEmail: ' A@Example.org ' } });
@@ -447,6 +455,7 @@ test('Deleting a child purges the profile, sessions and codes; siblings and othe
   db.prepare('INSERT INTO children(id,guardian_user_id,nickname,avatar,created_at) VALUES(?,?,?,?,?)').run('other-kid', 'user-b', '外人', 'owl', now());
   for (const id of [gone, keep]) {
     await A(env, '/api/family/companion/start', { method: 'POST', body: { childId: id, minutes: 30 } });
+    await unlock(db); // starting a companion locks the parent area; the parent verifies again
   }
   // one live session for the child that will be deleted
   const code = await enterWithCode(env, gone);
@@ -465,6 +474,7 @@ test('Audit log records guardian actions with minimal data and shows them newest
   const { env, db } = await setup(); await unlock(db);
   const id = (await json(await A(env, '/api/family/children/create', { method: 'POST', body: { nickname: '小甲', avatar: 'cat' } }))).body.child.id;
   await A(env, '/api/family/companion/start', { method: 'POST', body: { childId: id, minutes: 45 } });
+  await unlock(db); // starting a companion locks the parent area; the parent verifies again
   await A(env, '/api/family/companion/end', { method: 'POST', body: { childId: id } });
   let list = (await json(await A(env, '/api/family/audit'))).body;
   assert.deepEqual(list.entries.map(e => e.action), ['companion_end', 'companion_start', 'child_create']);
