@@ -24,6 +24,10 @@ Then confirm with `SELECT COUNT(*) FROM parent_totp WHERE user_id=(SELECT id FRO
 - Children, creations, guardian declaration and sessions are untouched.
 - The action appears as 移除驗證器 in the guardian's audit list.
 
+## Response time
+
+The support page promises a reply "usually within two working days" (通常兩個工作天內回覆). Keep it a usual target, not a guarantee. If it cannot be met, change the page wording first.
+
 ## Reply templates (zh-TW, send only to the registered address)
 
 ### 1. Ask the guardian to confirm from the registered mailbox
