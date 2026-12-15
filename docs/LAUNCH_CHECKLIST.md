@@ -22,10 +22,10 @@ Legal items are engineering notes, not legal advice; have a lawyer review before
 
 ## 2. Domains and hosting
 - [x] Domain neluun.app registered (Cloudflare Registrar, auto-renew on)
-- [ ] Custom domains: adult site and child site (for example app.neluun.app, kids.neluun.app)
+- [x] Custom domains: adult site and child site (for example app.neluun.app, kids.neluun.app)
 - [ ] Update ADULT_ORIGIN / allowed origins, CORS for /api/kids/health, cookie scope check
-- [ ] Public static site on neluun.app: privacy policy, terms, support contact, account deletion page
-- [ ] Support mailbox (for example support@neluun.app) via email routing
+- [x] Public static site on neluun.app: privacy policy, terms, support contact, account deletion page
+- [x] Support mailbox (for example support@neluun.app) via email routing
 - [ ] Registrant email verified (ICANN) and renewal reminders
 
 ## 3. Client packaging

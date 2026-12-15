@@ -49,3 +49,10 @@ test('Runbook carries the three reply templates and the lookup step, and never a
   assert.ok(runbook.includes('不要寄來備用碼或驗證碼'));
   assert.ok(!/請提供.{0,6}(備用碼|驗證碼|密碼)/.test(runbook));
 });
+
+test('Support page and runbook state the same usual reply time', () => {
+  const page = readFileSync('site-public/support.html', 'utf8');
+  assert.equal((page.match(/兩個工作天內回覆/g) || []).length, 2);
+  assert.ok(!/保證|一定會在/.test(page));
+  assert.ok(readFileSync('docs/SUPPORT_RUNBOOK.md', 'utf8').includes('兩個工作天內回覆'));
+});
