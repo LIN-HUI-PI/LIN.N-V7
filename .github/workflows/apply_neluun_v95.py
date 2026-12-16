@@ -163,7 +163,7 @@ def patch(source):
     output=replace_once(output,"const STORE='neluun_v8_local'; // Retain V8 local data; do not overwrite backups", "const STORE='neluun_v8_local'; // Retain V8 local data; do not overwrite backups\n// NELUUN_V95_GUARD: separate adult encrypted vault with required parent unlock.\n"+GATE_JS,'storage/gate injection')
     output=replace_once(output,"function downloadLocal(){", "function downloadLocal(){if(!s.v95Unlocked){alert('請先通過家長安全鎖，才能匯出成人資料');return;}", 'export guard')
     output=replace_once(output,"function clearLocal(){if(!confirm(","function clearLocal(){if(!s.v95Unlocked){alert('請先解鎖家長區');return;}if(!confirm(",'clear guard')
-    output=replace_once(output,"try{localStorage.removeItem(STORE)}catch{};s.tasks=[]", "try{localStorage.removeItem(STORE);localStorage.removeItem(V95_VAULT);localStorage.removeItem(V95_FAIL)}catch{};v95Key=null;s.v95Unlocked=false;s.tasks=[]",'clear vault')
+    output=replace_once(output,"try{ls.remove(STORE)}catch{};s.tasks=[]", "try{ls.remove(STORE);localStorage.removeItem(V95_VAULT);localStorage.removeItem(V95_FAIL)}catch{};v95Key=null;s.v95Unlocked=false;s.tasks=[]",'clear vault')
     # Only display account login inside the unlocked adult settings / parent zone.
     pattern=r'<button class="choice-account-btn" type="button" data-action="homeAccount" aria-label="\$\{s\.auth\.authenticated\?.*?</button>'
     output,n=re.subn(pattern,'',output,count=1)

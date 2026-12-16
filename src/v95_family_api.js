@@ -161,8 +161,12 @@ async function startCompanion(req, env, user) {
         'VALUES(?,?,?,?,?,?)'
       ).bind(hash, child.id, user.id, minutes, t + CODE_TTL, t).run();
       await audit(env, user.id, 'companion_start', child.id, minutes);
+      // The device is about to be handed to a child: lock the parent area now, so it needs the
+      // authenticator (or email code) again. The code in this response is still shown once.
+      await env.DB.prepare('DELETE FROM parent_grants WHERE session_hash=?').bind(user.sessionHash).run();
+      await env.DB.prepare('DELETE FROM parent_challenges WHERE session_hash=?').bind(user.sessionHash).run();
       return respond({
-        ok: true, code, codeExpiresIn: CODE_TTL, sessionMinutes: minutes,
+        ok: true, code, codeExpiresIn: CODE_TTL, sessionMinutes: minutes, locked: true,
         notice: '請陪在孩子身旁，把這組代碼輸入孩子入口。代碼只能用一次。'
       });
     } catch { /* hash collision with another live code: draw again */ }
