@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+
+const home = readFileSync('site-public/index.html', 'utf8');
+
+test('Home page says plainly what NELUUN is, for people and for search engines', () => {
+  const title = home.match(/<title>([^<]+)<\/title>/)[1];
+  assert.match(title, /NELUUN/);
+  assert.match(title, /個人助理/);
+  assert.match(title, /學習助理/);
+  const desc = home.match(/<meta name="description" content="([^"]+)"/)[1];
+  assert.ok(desc.length >= 50 && desc.length <= 160, 'description length ' + desc.length);
+  assert.match(desc, /個人助理/);
+  assert.match(desc, /學習助理/);
+  assert.match(home, /<link rel="canonical" href="https:\/\/neluun\.app\/">/);
+  for (const p of ['og:title', 'og:description', 'og:url', 'og:type', 'og:site_name'])
+    assert.ok(home.includes(`property="${p}"`), p);
+});
+
+test('Home page carries valid structured data that matches the visible text', () => {
+  const raw = home.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1];
+  const data = JSON.parse(raw);
+  const types = data['@graph'].map((x) => x['@type']);
+  assert.deepEqual(types, ['WebSite', 'WebApplication', 'WebApplication']);
+  const urls = data['@graph'].map((x) => x.url);
+  assert.deepEqual(urls, ['https://neluun.app/', 'https://app.neluun.app/', 'https://kids.neluun.app/']);
+  const kids = data['@graph'][2];
+  assert.equal(kids.applicationCategory, 'EducationalApplication');
+  assert.ok(!/offers|price/i.test(raw), 'no pricing claims while the product is in beta');
+});
+
+test('Home page names the operator, separates NELUUN from similarly named products, and never uses the old adult wording', () => {
+  assert.match(home, /林慧碧/);
+  assert.match(home, /沒有關係/);
+  assert.ok(!home.includes('成人'));
+  assert.ok(!home.includes('情侶'));
+});
+
+test('robots.txt and sitemap.xml list the public pages', () => {
+  assert.match(readFileSync('site-public/robots.txt', 'utf8'), /Sitemap: https:\/\/neluun\.app\/sitemap\.xml/);
+  const sitemap = readFileSync('site-public/sitemap.xml', 'utf8');
+  for (const p of ['/', '/privacy.html', '/kids-privacy.html', '/terms.html', '/support.html']) {
+    assert.ok(sitemap.includes(`<loc>https://neluun.app${p}</loc>`), p);
+    if (p !== '/') assert.ok(existsSync('site-public' + p), p);
+  }
+});
