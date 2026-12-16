@@ -10,7 +10,7 @@
 <style>
 .card.pa,.card.kids{position:relative;overflow:hidden;padding:0 22px 22px;min-height:0}
 .card.pa{background:#0f0e0d;border-color:#9b7b4b}
-.card.pa::before{content:"";display:block;height:112px;margin:0 -22px 16px;background:#0f0e0d url(/img/crescent.webp) center 25%/cover no-repeat}
+.card.pa::before{content:"";display:block;height:112px;margin:0 -22px 16px;background:#0f0e0d url(/img/crescent.webp) center 0%/cover no-repeat}
 .card.pa b:first-of-type{letter-spacing:.2em;font-size:12px;font-family:inherit;color:var(--gold)}
 .card.pa b+b{color:#f2dab1;font-family:Georgia,"Noto Serif TC",serif;font-size:26px!important}
 .card.kids{background:linear-gradient(135deg,#f3d6ea,#f4b9cf);border:1px solid #e9a9c1;color:#5a1f33}
@@ -19,7 +19,12 @@
 .card.kids b+b{color:#e54457;font-size:26px!important;font-family:inherit;font-weight:800}
 .card.kids span{color:#6b2d42}
 .card.kids .go{background:transparent;border:2px solid #6b1d33;color:#4a1426}
-@media (min-width:700px){.cards{display:grid;grid-template-columns:1fr 1fr;gap:16px}.cards .card{margin:16px 0}}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:stretch}.cards .card{margin:16px 0;display:flex;flex-direction:column;padding:0 14px 16px!important;border-radius:20px}
+.cards .card::before,.cards .card img{margin:0 -14px 12px!important;width:calc(100% + 28px)!important}
+.cards .card.pa::before{height:96px!important}.cards .card.kids img{height:96px!important}
+.cards .card b+b{font-size:21px!important}.cards .card span{font-size:13px!important;line-height:1.6}
+.cards .card .go{margin-top:auto!important;align-self:flex-start;padding:9px 14px!important;font-size:14px}
+.cards .card span:not(.go){margin-bottom:12px}
 </style>
 </head><body><main>
 <h1>NELUUN</h1><p class="sub">PERSONAL · LEARNING</p>
