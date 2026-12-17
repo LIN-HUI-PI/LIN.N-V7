@@ -17,3 +17,10 @@ test('MiNi N. links to the child site and the cover text has no 成人', () => {
   assert.match(landing, /<a class="v95-pill p2" href="https:\/\/kids\.neluun\.app">MiNi N\.<\/a>/);
   assert.ok(!landing.includes('成人'));
 });
+
+test('Child entry page uses the same light embossed look and the name MiNi N., keeping its code form', () => {
+  const k = readFileSync('kids-public/index.html', 'utf8');
+  assert.ok(k.includes('MiNi N.') && k.includes('#f3f4f6') && k.includes('inset 6px 6px 12px'));
+  for (const id of ['id="code"', 'id="go"', 'id="enter"', 'id="welcome"', '/api/kids/enter']) assert.ok(k.includes(id), id);
+  assert.ok(!/成人|孩童/.test(k));
+});
