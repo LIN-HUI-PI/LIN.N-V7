@@ -40,5 +40,11 @@ Branch `neluun-v9-6-ai` (from `neluun-v9-5-safety`). Nothing here touches `produ
 ## Child safety layer (levels 1/2/3, mock only; child AI stays OFF)
 Details, case table and actual results: `docs/V96_CHILD_SAFETY.md`. Code: `src/child_safety.js`, `src/child_chat_pipeline.js` (not connected to any route). Tests: `tests/child_safety.test.js`.
 
+## Child-AI quota and independent Emergency Stop (child AI stays OFF)
+- `src/child_ai_control.js` (no imports): stop flag and daily limits in `ai_config` row `child_ai`; unreadable or corrupt = stopped; no limits stored = nothing allowed.
+- Gate order: global OFF, Emergency Stop, parent allow, safety checks, then the quota is reserved last (a refused request never consumes quota). The reservation is atomic (cap checked inside the UPSERT); per child per day in `child_ai_usage` (cascade with the child), site per day in `ai_spend` (`child-site-day:DAY`). If the site is full the child's slot is handed back.
+- Admin: `child-stop`, `child-resume`, `child-limits` (admin + step-up only, audited). First saved limits start stopped. The adult Emergency Stop also stops the child AI; saving adult settings never resumes it. Control Center has a section for it.
+- Limits are your decision: suggested start per child 20/day, site 200/day (not set anywhere; nothing is allowed until an admin saves limits). Migration 0008 (adds `child_ai_usage`) is not applied to production.
+
 ## Not done yet (next stages)
 Safety Valve proxy hook beyond the status flag, child AI (needs parent consent flow), official re-check of OpenAI and Google model names and prices, privacy policy update.

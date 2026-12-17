@@ -2,6 +2,7 @@
 import { valveConfigured } from './safety_valve.js';
 import { readStoredConfig, validateConfigUpdate, writeConfig, usageSummary, aiRuntime, audit as adminAudit } from './ai_ops.js';
 import { PRICE_TABLE, PROVIDERS, hasKey } from './ai_gateway.js';
+import { readChildControl, writeChildControl, validateChildLimits, childUsageToday } from './child_ai_control.js';
 
 const H = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' };
 const reply = (v, s = 200) => new Response(JSON.stringify(v), { status: s, headers: H });
@@ -9,7 +10,8 @@ export const adminEmails = env => String(env.ADMIN_EMAILS || '').split(',').map(
 export const isAdmin = (env, user) => !!user?.email && adminEmails(env).includes(String(user.email).trim().toLowerCase());
 
 export const ADMIN_PATHS = { '/api/admin/ai/status': 'GET', '/api/admin/ai/config': 'POST', '/api/admin/ai/emergency-stop': 'POST',
-  '/api/admin/ai/reports': 'GET', '/api/admin/ai/reports/status': 'POST' };
+  '/api/admin/ai/reports': 'GET', '/api/admin/ai/reports/status': 'POST',
+  '/api/admin/ai/child-stop': 'POST', '/api/admin/ai/child-resume': 'POST', '/api/admin/ai/child-limits': 'POST' };
 const REPORT_STATUSES = ['open', 'reviewing', 'closed'];
 
 export async function handleAdmin(req, env, user, pathname) {
@@ -33,6 +35,7 @@ export async function handleAdmin(req, env, user, pathname) {
       usage, recent, audit,
       safetyValve: { configured: valveConfigured(env), toolAccess: 'disabled' },
       childAi: 'off',
+      childControl: await (async () => { const c = await readChildControl(env); return { ok: c.ok, stopped: c.stopped, perChildDaily: c.perChildDaily, siteDaily: c.siteDaily, usedToday: (await childUsageToday(env)).site, globalAi: 'locked_off' }; })(),
       openReports: await (async () => { try { return (await env.DB.prepare("SELECT COUNT(*) AS n FROM ai_answer_reports WHERE status<>'closed'").bind().first()).n; } catch { return null; } })(),
     });
   }
@@ -60,7 +63,22 @@ export async function handleAdmin(req, env, user, pathname) {
   if (pathname === '/api/admin/ai/emergency-stop') {
     const next = { ...config, enabled: false, emergencyStop: true };
     await writeConfig(env, next, email, 'emergency_stop');
+    try { const cc = await readChildControl(env); await writeChildControl(env, { ...cc, stopped: true }, email); } catch { /* child controls not migrated: child AI is locked off anyway */ }
     return reply({ ok: true, config: next });
+  }
+  if (pathname === '/api/admin/ai/child-stop' || pathname === '/api/admin/ai/child-resume') {   // independent of the adult AI
+    const stop = pathname.endsWith('child-stop'); const cc = await readChildControl(env);
+    try { await writeChildControl(env, { ...cc, stopped: stop }, email); await adminAudit(env, email, stop ? 'child_stop' : 'child_resume', ''); }
+    catch { return reply({ ok: false, error: 'unavailable' }, 503); }
+    return reply({ ok: true, stopped: stop, globalAi: 'locked_off' });
+  }
+  if (pathname === '/api/admin/ai/child-limits') {
+    const v = validateChildLimits(patch); if (!v.ok) return reply({ ok: false, error: v.error }, 400);
+    const cc = await readChildControl(env);
+    try { await writeChildControl(env, { ...cc, stopped: cc.stored ? cc.stopped : true, perChildDaily: patch.perChildDaily, siteDaily: patch.siteDaily }, email);
+      await adminAudit(env, email, 'child_limits', `${patch.perChildDaily}/${patch.siteDaily}`); }
+    catch { return reply({ ok: false, error: 'unavailable' }, 503); }
+    return reply({ ok: true });
   }
   const v = validateConfigUpdate(config, patch, env);
   if (!v.ok) return reply({ ok: false, error: v.error }, 400);

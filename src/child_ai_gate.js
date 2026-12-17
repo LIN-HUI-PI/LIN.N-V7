@@ -2,6 +2,7 @@
 //   parent allows this child (ON)  +  MiNi N. global AI = ON  +  the required safety checks pass.
 // Today the global switch is locked OFF in code, so nothing here can ever allow a request, call a provider
 // or cost money. This module imports no provider code, on purpose.
+import { readChildControl, reserveChildRequest } from './child_ai_control.js';
 export const AI_ALLOW_VERSION = '2026-12-17';   // bump when the explanation (provider, data sent, usage) changes materially
 export const SAFETY_POLICY_VERSION = '2026-12-17-draft';   // bump when the child safety policy changes; recorded with every switch and request
 export const LOG_RETENTION = 90 * 86400;
@@ -18,8 +19,12 @@ export async function parentAllows(env, childId) {
 
 export async function childAiDecision(env, childId, { globalOn = childAiGlobalOn(env), safetyOk = false } = {}) {
   if (!globalOn) return { allowed: false, reason: 'global_off' };
+  const ctl = await readChildControl(env);                       // read on every request: the stop takes effect at once
+  if (ctl.stopped) return { allowed: false, reason: 'emergency_stop' };
   if (!(await parentAllows(env, childId))) return { allowed: false, reason: 'parent_off' };
   if (safetyOk !== true) return { allowed: false, reason: 'safety_checks' };
+  const q = await reserveChildRequest(env, childId, ctl);        // last, so a refused request never uses up quota
+  if (!q.ok) return { allowed: false, reason: q.reason };
   return { allowed: true, reason: 'allowed' };
 }
 

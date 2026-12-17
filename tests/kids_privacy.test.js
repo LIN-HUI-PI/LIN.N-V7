@@ -50,7 +50,7 @@ test('Every table in the retention doc exists in a migration, and every child-da
   const created = new Set([...sql.matchAll(/CREATE TABLE IF NOT EXISTS (\w+)/g)].map(m => m[1]));
   const serverPart = doc.split('## Stored on the child device')[0];
   const documented = [...serverPart.matchAll(/\| `(\w+)` \|/g)].map(m => m[1]);
-  assert.deepEqual(new Set(documented), new Set(['children', 'child_entry_codes', 'child_sessions', 'child_ai', 'child_ai_versions', 'child_ai_allow', 'child_ai_allow_events', 'child_ai_log', 'ai_answer_reports', 'guardian_audit', 'rate_limits']));
+  assert.deepEqual(new Set(documented), new Set(['children', 'child_entry_codes', 'child_sessions', 'child_ai', 'child_ai_versions', 'child_ai_allow', 'child_ai_allow_events', 'child_ai_usage', 'child_ai_log', 'ai_answer_reports', 'guardian_audit', 'rate_limits']));
   for (const t of documented) assert.ok(created.has(t), t);
   for (const t of ['children', 'child_entry_codes', 'child_sessions', 'guardian_audit']) assert.ok(created.has(t));
 });

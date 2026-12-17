@@ -24,3 +24,10 @@ test('Control Center is not linked from the public app or the site', () => {
   for (const f of ['public/index.html', 'site-public/index.html', 'kids-public/index.html'])
     assert.ok(!readFileSync(f, 'utf8').includes('control.html'), f);
 });
+
+test('Control Center has the child-AI section: separate stop, resume and limits, wired to the three admin endpoints', () => {
+  const page = readFileSync('public/control.html', 'utf8');
+  for (const id of ['childState', 'childStop', 'childResume', 'perChild', 'siteChild', 'childSave', 'childUsed']) assert.ok(page.includes('id="' + id + '"'), id);
+  for (const p of ['/api/admin/ai/child-stop', '/api/admin/ai/child-resume', '/api/admin/ai/child-limits']) assert.ok(page.includes(p), p);
+  assert.ok(/孩子 AI 緊急停止/.test(page) && /全域開關鎖定關閉/.test(page));
+});

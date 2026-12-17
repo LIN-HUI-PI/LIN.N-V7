@@ -291,3 +291,30 @@ test('Admin sees parents\' AI answer reports (technical record only), can set th
     assert.equal((await stranger('/api/admin/ai/reports/status', { id: 1, status: 'open' })).status, 404);
   } finally { w.restore(); }
 });
+
+test('Admin: independent child-AI stop, resume and limits; the adult Emergency Stop also stops the child; nothing here can turn child AI on', async () => {
+  const w = world();
+  try {
+    const admin = await signIn(w, ADMIN, true);
+    let st = (await admin('/api/admin/ai/status')).json.childControl;
+    assert.deepEqual([st.stopped, st.perChildDaily, st.siteDaily, st.globalAi], [false, 0, 0, 'locked_off']);
+    for (const bad of [{ perChildDaily: -1, siteDaily: 5 }, { perChildDaily: 1.5, siteDaily: 5 }, { perChildDaily: 6, siteDaily: 5 }, { perChildDaily: 1, siteDaily: 99999 }, {}])
+      assert.equal((await admin('/api/admin/ai/child-limits', bad)).status, 400, JSON.stringify(bad));
+    assert.equal((await admin('/api/admin/ai/child-limits', { perChildDaily: 20, siteDaily: 200 })).status, 200);
+    st = (await admin('/api/admin/ai/status')).json.childControl;
+    assert.deepEqual([st.stopped, st.perChildDaily, st.siteDaily], [true, 20, 200], 'first limits are saved stopped: resuming is a separate, deliberate step');
+    const r = await admin('/api/admin/ai/child-resume', {}); assert.equal(r.json.stopped, false); assert.equal(r.json.globalAi, 'locked_off');
+    assert.equal((await admin('/api/admin/ai/status')).json.childControl.stopped, false);
+    assert.equal((await admin('/api/admin/ai/child-stop', {})).json.stopped, true);
+    await admin('/api/admin/ai/child-resume', {});
+    await admin('/api/admin/ai/config', { enabled: false, emergencyStop: false, provider: 'mock', model: 'mock', freeDaily: 1, paidDaily: 1, globalDaily: 1, globalMonthly: 1, monthlyBudgetUsd: 1 });
+    assert.equal((await admin('/api/admin/ai/status')).json.childControl.stopped, false, 'saving the adult settings does not touch the child stop');
+    await admin('/api/admin/ai/emergency-stop', {});
+    assert.equal((await admin('/api/admin/ai/status')).json.childControl.stopped, true, 'the adult Emergency Stop also stops the child AI');
+    assert.equal((await admin('/api/admin/ai/config', { childEnabled: true })).status, 400);
+    const acts = w.db.prepare('SELECT action FROM admin_audit').all().map(a => a.action);
+    for (const a of ['child_limits', 'child_resume', 'child_stop', 'emergency_stop']) assert.ok(acts.includes(a), a);
+    const stranger = await signIn(w, OTHER, true);
+    for (const p of ['child-stop', 'child-resume', 'child-limits']) assert.equal((await stranger('/api/admin/ai/' + p, { perChildDaily: 1, siteDaily: 1 })).status, 404, p);
+  } finally { w.restore(); }
+});

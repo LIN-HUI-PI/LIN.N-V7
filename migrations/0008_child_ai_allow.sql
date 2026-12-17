@@ -55,3 +55,11 @@ CREATE TABLE IF NOT EXISTS ai_answer_reports (
   updated_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_ai_answer_reports_status ON ai_answer_reports(status, id);
+
+-- 5) Child-AI request counter per child per day (a number only). Cascades with the child. The site-wide counter reuses ai_spend.
+CREATE TABLE IF NOT EXISTS child_ai_usage (
+  day TEXT NOT NULL,
+  child_id TEXT NOT NULL REFERENCES children(id) ON DELETE CASCADE,
+  n INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, child_id)
+);

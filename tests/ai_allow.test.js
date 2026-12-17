@@ -6,6 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import adult from '../src/v95_parent_api.js';
 import kids from '../src/v95_kids_api.js';
+import { writeChildControl } from '../src/child_ai_control.js';
 import { childAiDecision, parentAllows, AI_ALLOW_VERSION, SAFETY_POLICY_VERSION, logChildAi, LOG_RETENTION } from '../src/child_ai_gate.js';
 
 const A = 'https://app.neluun.app', K = 'https://kids.neluun.app', EMAIL = 'parent@example.org';
@@ -100,6 +101,7 @@ test('Gate: parent ON + global ON + safety checks are ALL needed; OFF takes effe
     await allow(parent, childId, true, { confirmed: true });
     assert.equal(await parentAllows(w.env, childId), true);
     const on = { globalOn: true, safetyOk: true };
+    await writeChildControl(w.env, { stopped: false, perChildDaily: 50, siteDaily: 50 }, 'admin@example.org');
     assert.deepEqual(await childAiDecision(w.env, childId, on), { allowed: true, reason: 'allowed' });
     assert.equal((await childAiDecision(w.env, childId, { ...on, globalOn: false })).allowed, false);   // global OFF
     assert.equal((await childAiDecision(w.env, childId, { ...on, safetyOk: false })).allowed, false);   // checks not passed
@@ -109,7 +111,9 @@ test('Gate: parent ON + global ON + safety checks are ALL needed; OFF takes effe
     assert.deepEqual(await childAiDecision(w.env, childId, on), { allowed: false, reason: 'parent_off' }); // stopped at once
     w.db.exec('DROP TABLE child_ai_allow');                                                               // unreadable = not allowed
     assert.equal((await childAiDecision(w.env, childId, on)).allowed, false);
-    assert.ok(!/import /.test(readFileSync('src/child_ai_gate.js', 'utf8')), 'the gate imports no provider code');
+    const imports = readFileSync('src/child_ai_gate.js', 'utf8').match(/^import .*$/gm) || [];
+    assert.deepEqual(imports.map(l => l.match(/'(.*)'/)[1]), ['./child_ai_control.js'], 'the gate imports no provider code');
+    assert.ok(!/^import /m.test(readFileSync('src/child_ai_control.js', 'utf8')), 'the control module imports nothing');
     void ids;
   } finally { w.restore(); }
 });
@@ -258,4 +262,64 @@ test('Wording: no absolute-safety claim and no blanket disclaimer anywhere; the 
   for (const part of ['AI 供應商', '會傳送的資料', '不準確、不完整', '不適當的內容', '無法保證完全避免', '用途與邊界', '你的控制', '回報某個具體的回答'])
     assert.ok(fam.includes(part), part);
   assert.ok(!/撤回同意|撤回 AI 授權/.test(fam), 'everyday wording is "允許孩子使用 AI", not legal withdrawal language');
+});
+
+const lim = (w, o) => writeChildControl(w.env, { stopped: false, perChildDaily: 2, siteDaily: 3, ...o }, 'admin@example.org');
+const go = (w, childId, o = {}) => childAiDecision(w.env, childId, { globalOn: true, safetyOk: true, ...o });
+
+test('Child AI has its own quota and its own Emergency Stop; the stop takes effect on the very next request', async () => {
+  const w = world();
+  try {
+    const { parent, childId } = await setup(w);
+    await allow(parent, childId, true, { confirmed: true });
+    assert.equal((await go(w, childId)).reason, 'quota_child', 'no limits stored = nothing allowed (fail closed)');
+    await lim(w, {});
+    assert.equal((await go(w, childId)).allowed, true); assert.equal((await go(w, childId)).allowed, true);
+    assert.equal((await go(w, childId)).reason, 'quota_child', 'third request of the day is refused');
+    await lim(w, { stopped: true, perChildDaily: 9, siteDaily: 9 });
+    assert.equal((await go(w, childId)).reason, 'emergency_stop');
+    await lim(w, { perChildDaily: 9, siteDaily: 9 });
+    assert.equal((await go(w, childId)).allowed, true, 'resumed');
+    await allow(parent, childId, false);
+    assert.equal((await go(w, childId)).reason, 'parent_off');
+    assert.equal((await go(w, childId, { globalOn: false })).reason, 'global_off');
+  } finally { w.restore(); }
+});
+
+test('Refused requests never use up quota; parallel requests cannot pass the cap; the site cap hands the child slot back', async () => {
+  const w = world();
+  try {
+    const { parent, childId } = await setup(w);
+    await allow(parent, childId, true, { confirmed: true });
+    await lim(w, { perChildDaily: 3, siteDaily: 3 });
+    for (let i = 0; i < 5; i++) await go(w, childId, { safetyOk: false });          // safety check failed
+    assert.equal(count(w.db, 'child_ai_usage'), 0, 'nothing was counted');
+    const results = await Promise.all(Array.from({ length: 10 }, () => go(w, childId)));
+    assert.equal(results.filter(r => r.allowed).length, 3);
+    assert.equal(w.db.prepare('SELECT n FROM child_ai_usage').get().n, 3);
+    // site cap lower than the sum of children: the child's own counter does not drift
+    w.db.prepare('DELETE FROM child_ai_usage').run(); w.db.prepare("DELETE FROM ai_spend WHERE period LIKE 'child-site-day:%'").run();
+    await lim(w, { perChildDaily: 5, siteDaily: 2 });
+    const r2 = await Promise.all(Array.from({ length: 6 }, () => go(w, childId)));
+    assert.equal(r2.filter(r => r.allowed).length, 2); assert.ok(r2.some(r => r.reason === 'quota_site'));
+    assert.equal(w.db.prepare('SELECT n FROM child_ai_usage').get().n, 2, 'slots handed back when the site was full');
+  } finally { w.restore(); }
+});
+
+test('Quota fails closed (unreadable or corrupt control row = stopped), yesterday\'s counts are dropped, and removing the child removes its counter', async () => {
+  const w = world();
+  try {
+    const { parent, childId } = await setup(w);
+    await allow(parent, childId, true, { confirmed: true });
+    await lim(w, { perChildDaily: 5, siteDaily: 5 });
+    w.db.prepare("INSERT INTO child_ai_usage(day,child_id,n) VALUES('2020-01-01',?,4)").run(childId);
+    assert.equal((await go(w, childId)).allowed, true);
+    assert.equal(w.db.prepare("SELECT COUNT(*) AS n FROM child_ai_usage WHERE day='2020-01-01'").get().n, 0);
+    w.db.prepare("UPDATE ai_config SET json='{broken' WHERE id='child_ai'").run();
+    assert.equal((await go(w, childId)).reason, 'emergency_stop');
+    w.db.exec('DROP TABLE ai_config');
+    assert.equal((await go(w, childId)).reason, 'emergency_stop');
+    assert.equal((await parent('/api/family/children/remove', { childId })).status, 200);
+    assert.equal(count(w.db, 'child_ai_usage'), 0);
+  } finally { w.restore(); }
 });

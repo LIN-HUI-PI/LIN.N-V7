@@ -76,6 +76,18 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   </section>
 
   <section class="panel">
+    <h2>MiNi N.（孩子）的 AI</h2>
+    <p class="muted">全域開關鎖定關閉：就算家長允許、額度也設了，孩子現在仍不會用到 AI，也不會有費用。這裡的停止開關與額度和上面的 AI 智能工作空間分開計算。</p>
+    <div id="childState" class="state off"></div>
+    <button id="childStop" class="stop" type="button">孩子 AI 緊急停止</button>
+    <button id="childResume" type="button">解除孩子 AI 的停止</button>
+    <label>每位孩子每日上限（次）<input id="perChild" type="number" min="0" max="200" step="1"></label>
+    <label>全站孩子每日上限（次）<input id="siteChild" type="number" min="0" max="5000" step="1"></label>
+    <button id="childSave" type="button">儲存孩子額度</button>
+    <p id="childUsed" class="muted"></p>
+  </section>
+
+  <section class="panel">
     <h2>家長的 AI 回答回報</h2>
     <p class="muted">只有技術紀錄（時間、模型、檢查結果），沒有孩子的問題或 AI 的回答。</p>
     <div id="reports"></div>
@@ -123,6 +135,11 @@ function render(){
   $('usage').innerHTML=u?'<tr><th></th><th>今日</th><th>本月</th></tr><tr><td>請求數</td><td>'+u.today.requests+'</td><td>'+u.month.requests+'</td></tr><tr><td>輸入 token</td><td>'+u.today.inputTokens+'</td><td>'+u.month.inputTokens+'</td></tr><tr><td>輸出 token</td><td>'+u.today.outputTokens+'</td><td>'+u.month.outputTokens+'</td></tr><tr><td>成本</td><td>'+usd(u.today.costUsd)+'</td><td>'+usd(u.month.costUsd)+'</td></tr>':'<tr><td>用量資料表尚未建立（資料庫 migration 0007 還沒套用）。</td></tr>';
   $('reserved').textContent=u?'本月預算已預扣與使用：'+usd(u.monthReservedUsd)+' / '+usd(c.monthlyBudgetUsd):'';
   $('recent').innerHTML=(d.recent&&d.recent.length)?'<tr><th>時間</th><th>模型</th><th>進/出</th><th>成本</th></tr>'+d.recent.map(function(r){return '<tr><td>'+esc(time(r.ts))+'</td><td>'+esc(r.provider)+'</td><td>'+r.input_tokens+'/'+r.output_tokens+'</td><td>'+usd(r.cost_micro_usd/1e6)+(r.status==='ok'?'':' ⚠')+'</td></tr>'}).join(''):'<tr><td>還沒有請求。</td></tr>';
+  var cc=d.childControl||{};
+  $('childState').className='state '+(cc.stopped?'off':'on');
+  $('childState').textContent=cc.ok===false?'孩子 AI：無法讀取設定（視為已停止）':(cc.stopped?'孩子 AI：已停止':'孩子 AI：未停止（全域開關仍關閉）');
+  $('perChild').value=cc.perChildDaily||0;$('siteChild').value=cc.siteDaily||0;
+  $('childUsed').textContent=cc.usedToday==null?'':'今天全站孩子 AI 請求數：'+cc.usedToday+' / '+(cc.siteDaily||0);
   $('valve').textContent='NOIRÉA Safety Valve：'+(d.safetyValve.configured?'已設定':'尚未設定')+'；外部工具權限：關閉。MiNi N. AI：關閉。';
   $('audit').innerHTML=(d.audit&&d.audit.length)?d.audit.map(function(a){return '<tr><td>'+esc(time(a.ts))+'</td><td>'+esc(a.action)+'</td></tr>'}).join(''):'<tr><td>還沒有操作紀錄。</td></tr>';
 }
@@ -193,6 +210,18 @@ $('save').onclick=function(){
 $('emergency').onclick=function(){
   if(!confirm('確定要立刻停止全部 AI 嗎？'))return;
   api('/api/admin/ai/emergency-stop','POST',{}).then(function(){say('已停止全部 AI。','good');return load()}).catch(function(e){say(e.message,'err')});
+};
+$('childStop').onclick=function(){
+  if(!confirm('確定要立刻停止孩子的 AI 嗎？'))return;
+  api('/api/admin/ai/child-stop','POST',{}).then(function(){say('已停止孩子的 AI。','good');return load()}).catch(function(e){say(e.message,'err')});
+};
+$('childResume').onclick=function(){
+  if(!confirm('解除停止？（孩子的全域 AI 開關仍然是關閉的）'))return;
+  api('/api/admin/ai/child-resume','POST',{}).then(function(){say('已解除。','good');return load()}).catch(function(e){say(e.message,'err')});
+};
+$('childSave').onclick=function(){
+  api('/api/admin/ai/child-limits','POST',{perChildDaily:num('perChild'),siteDaily:num('siteChild')}).then(function(){say('已儲存孩子額度。','good');return load()})
+   .catch(function(e){say(e.message==='child_limit_above_site_limit'?'每位孩子的上限不能高於全站上限。':e.message,'err')});
 };
 load();
 })();

@@ -16,6 +16,7 @@ Source of truth for `site-public/kids-privacy.html`. Engineering notes, not lega
 | Allow history | `child_ai_allow_events` | guardian_user_id, child_id, allowed, explanation_version, safety_policy_version, created_at (append-only, one row per ON/OFF) | until the guardian deletes the child or the account | deleted with the child or account |
 | Child AI technical log | `child_ai_log` | child_id, provider, model, safety_policy_version, input level (1-3), whether personal data was masked, input/output check result, outcome, token counts, created_at. NO question or answer text | 90 days (`LOG_RETENTION`) | pruned on write; deleted with the child or account. Written only when child AI runs, which is not possible today |
 | AI answer reports | `ai_answer_reports` | guardian_user_id, child_id, log_id (optional), category (fixed list), note (parent's text, max 300 chars, told not to include personal data), status, timestamps | until the guardian deletes the child or the account | deleted with the child or account; log_id set to null if the log row is pruned |
+| Child AI daily counter | `child_ai_usage` | day, child_id, n (a request count only) | today; older days are deleted on the next request | deleted with the child or account (cascade) |
 | Rate counters | `rate_limits` | bucket (peppered hash of label+IP+window), hits, expires_at | window at most 3600 s | `housekeeping()` |
 
 No IP address, user agent, nickname, free text or learning content is stored in `guardian_audit`, `child_sessions` or `child_entry_codes`.
