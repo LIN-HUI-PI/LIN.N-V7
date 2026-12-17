@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f5f6f1"><link rel="manifest" href="/manifest.webmanifest"><title>我的小 AI｜NELUUN 學習助理</title>
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f3f4f6"><link rel="manifest" href="/manifest.webmanifest"><title>我的小 AI｜NELUUN 學習助理</title>
 <style>
 :root{--bg:#f5f6f1;--ink:#263c37;--muted:#60736b;--green:#356c59;--pale:#e4efe8;--line:#dbe4dc}*{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif}
@@ -17,6 +17,16 @@ input{font:inherit;width:100%;padding:12px;border:1px solid var(--line);border-r
 .face{width:72px;height:72px;border-radius:24px;display:grid;place-items:center;font-size:36px;margin-bottom:8px}
 .idea{background:var(--pale);border-radius:14px;padding:12px;margin-top:10px}
 ul{padding-left:20px}
+
+/* emboss theme */
+:root{--bg:#f3f4f6;--ink:#3b3d45;--muted:#80838d;--green:#3b3d45;--pale:#e9ebef;--line:#d3d6dc;--lo:#d3d6dc;--hi:#fff}
+body{background:var(--bg);color:var(--ink)}
+section,.card,.panel,main>div{background:var(--bg);border:0!important;box-shadow:8px 8px 16px var(--lo),-8px -8px 16px var(--hi)}
+button{background:var(--bg)!important;color:var(--ink)!important;border:0!important;box-shadow:5px 5px 10px var(--lo),-5px -5px 10px var(--hi)}
+button:active{box-shadow:inset 4px 4px 8px var(--lo),inset -4px -4px 8px var(--hi)}
+input,textarea,select{background:var(--bg)!important;border:0!important;color:var(--ink);box-shadow:inset 5px 5px 10px var(--lo),inset -5px -5px 10px var(--hi)}
+#kidBar{background:var(--bg)!important;color:var(--ink)!important;box-shadow:0 6px 12px var(--lo)}
+.bubble.child{background:#e9ebef}.bubble.tutor{background:var(--bg);box-shadow:4px 4px 8px var(--lo),-4px -4px 8px var(--hi)}
 </style></head><body>
 <div id="bar"><span id="kidName">　</span><span id="kidLeft"></span></div>
 <main>

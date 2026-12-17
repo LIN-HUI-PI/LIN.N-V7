@@ -33,6 +33,24 @@ details.panel[open]>summary{margin-bottom:8px}
 button.link{display:inline;width:auto;background:none;border:0;color:#e8c58e;text-decoration:underline;padding:6px 0;margin:4px 0;font-weight:500}
 .chk{margin:6px 0;color:#d6c3a7}.chk b{color:#9be0ab}.chk b.bad{color:#f0b3b3}
 a{color:#e8c58e}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:2px}
+
+/* emboss theme */
+:root{color:#3b3d45;background:#f3f4f6;--lo:#d3d6dc;--hi:#fff}
+body{background:#f3f4f6}
+p,.chk{color:#5c5f69}label,.note{color:#80838d}
+.panel{background:#f3f4f6;border:0;box-shadow:9px 9px 18px var(--lo),-9px -9px 18px var(--hi)}
+button{background:#f3f4f6;color:#3b3d45;box-shadow:6px 6px 12px var(--lo),-6px -6px 12px var(--hi)}
+button:active{box-shadow:inset 4px 4px 8px var(--lo),inset -4px -4px 8px var(--hi)}
+button.secondary{background:#f3f4f6;border:0;color:#3b3d45}
+button.danger{background:#f3f4f6;border:0;color:#b53a3a}
+input,select{background:#f3f4f6;border:0;color:#3b3d45;box-shadow:inset 5px 5px 10px var(--lo),inset -5px -5px 10px var(--hi)}
+.err{background:#fde7e7;border-color:#e4a3a3;color:#7a1f1f}
+.ok{background:#e6f4ea;border-color:#8cc29b;color:#245a35}
+.secret,.codes div,.code{background:#f3f4f6;color:#3b3d45;border:0;box-shadow:inset 5px 5px 10px var(--lo),inset -5px -5px 10px var(--hi)}
+.child{border-top-color:#d3d6dc}.badge,.chk b{color:#2f7a4b}.chk b.bad{color:#b53a3a}
+details.panel>summary::after{color:#80838d}
+button.link,a{color:#3b3d45;background:none;box-shadow:none}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #e54457}
 </style></head>
 <body><main class="wrap">
 <h1>家長管理</h1>

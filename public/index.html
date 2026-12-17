@@ -91,6 +91,72 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 .backup-hint{line-height:1.65;font-size:12px;opacity:.8}
 .backup-message{border:1px solid currentColor;border-radius:12px;padding:10px 12px;font-size:12px;line-height:1.65;margin:10px 0;overflow-wrap:anywhere}
 .ws-home{position:relative;margin:-6px -4px 0;padding:6px 4px 18px;background:radial-gradient(120% 60% at 100% 8%,#6b52a033,transparent 60%),radial-gradient(90% 50% at 0% 40%,#4a3a7a2e,transparent 65%),radial-gradient(100% 40% at 50% 100%,#c9a46a1f,transparent 70%);border-radius:18px}.ws-hero{text-align:center;padding:22px 8px 6px}.ws-moon{width:58px;height:58px;margin:0 auto 14px;border-radius:50%;box-shadow:inset 7px -5px 0 0 #e8cf9f,0 -2px 18px #e8cf9f40}.ws-title{font-family:Didot,'Bodoni 72',Georgia,serif;font-weight:400;font-size:44px;letter-spacing:9px;margin:0 0 4px 9px;background:linear-gradient(180deg,#f6e3bd,#c9a46a 70%,#9c7a45);-webkit-background-clip:text;background-clip:text;color:transparent}.ws-sub{font-family:Georgia,serif;font-size:18px;letter-spacing:1.5px;margin:0;color:#e9d6b4}.ws-sub-zh{font-size:13px;letter-spacing:4px;margin:6px 0 14px;color:#d8c39c}.ws-tag{font-family:Georgia,serif;font-size:12px;letter-spacing:1.6px;color:#cdbb9a;margin:0;line-height:1.7}.ws-tag span,.ws-core-list span{display:block;font-family:system-ui,sans-serif;font-size:11px;letter-spacing:2px;opacity:.85}.ws-line{height:1px;margin:16px auto;width:80%;background:linear-gradient(90deg,transparent,#e8cf9f,transparent);box-shadow:0 0 10px #e8cf9f80}.ws-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:4px}@media(min-width:620px){.ws-grid{grid-template-columns:repeat(3,1fr)}}.ws-card{position:relative;text-align:left;font:inherit;cursor:pointer;color:#f1e2c5;min-height:124px;padding:14px 13px 12px;display:flex;flex-direction:column;gap:2px;border-radius:14px;border:1px solid #e8cf9f40;background:linear-gradient(150deg,#ffffff0d,#ffffff03 45%,#7c63b01f 100%),#141218;box-shadow:inset 0 1px 0 #ffffff14,0 6px 18px #0006;transition:transform .15s,border-color .15s}.ws-card:hover,.ws-card:focus-visible{transform:translateY(-2px);border-color:#e8cf9f99;outline:none}.ws-card strong{font-family:Georgia,serif;font-weight:500;font-size:17px;line-height:1.2;margin-top:8px}.ws-card small{font-size:12px;letter-spacing:2px;color:#cdbb9a;margin-top:4px}.ws-icon{color:#e8cf9f}.ws-no{position:absolute;right:12px;top:11px;font-family:Georgia,serif;font-size:12px;color:#cdbb9a}.ws-core{text-align:center;margin-top:8px;padding:0 6px}.ws-core h2{font-family:Georgia,serif;font-weight:400;font-size:20px;letter-spacing:1px;margin:4px 0 0;color:#f1e2c5}.ws-core-zh{font-size:12px;letter-spacing:3px;margin:4px 0 10px;color:#d8c39c}.ws-core-list{font-family:Georgia,serif;font-size:11.5px;color:#cdbb9a;line-height:1.8;margin:0}.ws-core-state{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:12px 0 6px}.ws-chip{font-size:11px;padding:3px 10px;border-radius:999px;border:1px solid #e8cf9f55;color:#e8cf9f}.ws-core-note{font-size:12px;color:#a8977a;line-height:1.6;margin:4px 0 0}.studio-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.studio-card{position:relative;text-align:left;background:#17140f;border:1px solid #bda27333;border-radius:14px;color:#e9d6b4;padding:14px 12px 12px;min-height:118px;display:flex;flex-direction:column;gap:3px;cursor:pointer;font:inherit}.studio-card strong{font-family:Georgia,serif;font-weight:500;font-size:15px}.studio-card small{opacity:.75}.studio-no{position:absolute;right:11px;top:9px;opacity:.55;font-size:12px}.studio-icon{font-size:20px;color:#d9b97b}.studio-card em{font-style:normal;font-size:11px;margin-top:auto}.studio-ready{color:#8fd6b0}.studio-soon{opacity:.6}.studio-form{display:flex;flex-direction:column;gap:8px;margin:10px 0}.studio-form .field{margin:0}.studio-line{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #8d74474a}.studio-item{border:1px solid #8d74474a;border-radius:12px;padding:10px;margin:10px 0}.studio-plan{padding-left:20px;line-height:1.8}.studio-table-wrap{overflow-x:auto}.studio-table{width:100%;border-collapse:collapse;font-size:14px}.studio-table th,.studio-table td{padding:7px 5px;border-bottom:1px solid #8d74474a;text-align:right;white-space:nowrap}.studio-table th:first-child,.studio-table td:first-child{text-align:left;white-space:normal}.studio-warn td{color:#f0b27a}.swatch{display:inline-block;width:28px;height:28px;border-radius:8px;border:1px solid #ffffff33;vertical-align:middle;margin-right:4px}
+
+/* NELUUN emboss theme: one light-grey embossed look for every screen (personal and child). */
+:root{--n-bg:#f3f4f6;--n-ink:#3b3d45;--n-muted:#80838d;--n-lo:#d3d6dc;--n-hi:#ffffff;--n-cherry:#e54457}
+body{background:var(--n-bg)}
+.adult-app,.child-app{background:var(--n-bg);color:var(--n-ink)}
+.adult-app .topbar,.child-app .topbar{background:var(--n-bg);border-bottom:0}
+.adult-app .topbar__brand,.child-app .topbar__brand{color:var(--n-ink);font-family:Georgia,'Times New Roman',serif;font-weight:700;letter-spacing:.28em;font-size:20px}
+.adult-app .topbar__brand small,.child-app .topbar__brand small{color:var(--n-muted);font:450 9px system-ui;letter-spacing:.2em}
+.adult-app .topbar button,.child-app .topbar button{border:0;background:var(--n-bg);color:var(--n-ink);box-shadow:5px 5px 10px var(--n-lo),-5px -5px 10px var(--n-hi)}
+.adult-app .topbar__brand,.child-app .topbar__brand{box-shadow:none!important}
+.adult-app .bottom,.child-app .bottom{background:var(--n-bg);border-top:0;color:var(--n-muted);box-shadow:0 -8px 16px #d3d6dc99}
+.adult-app .bottom button.active,.child-app .bottom button.active{color:var(--n-ink);text-shadow:none;font-weight:800}
+.adult-app .demo-alert,.child-app .demo-alert,.child-usage-notice,.choice-child-notice{background:var(--n-bg);border:0;color:var(--n-muted);box-shadow:inset 4px 4px 8px var(--n-lo),inset -4px -4px 8px var(--n-hi)}
+.adult-app .glow,.adult-app .wave{display:none}
+.adult-app .section-title,.child-app .section-title,.adult-app .adult-hero-title,.child-app .welcome h1{color:var(--n-ink)}
+.adult-app .adult-hero-sub,.adult-app .adult-label,.adult-app .chat-label,.adult-app .log-item small,.adult-app .feature small{color:var(--n-muted);opacity:1}
+/* cards */
+.adult-app .feature,.adult-app .log-item,.adult-app .content-panel,.studio-card,.ws-card,.adult-ai-status,
+.child-app .welcome,.child-app .question-card,.child-app .reward,.child-app .parent-card,.child-app .subj-chips button,.child-app .bubble{background:var(--n-bg);border:0;color:var(--n-ink);box-shadow:8px 8px 16px var(--n-lo),-8px -8px 16px var(--n-hi)}
+.adult-app .content-panel p,.adult-app .task,.adult-app .log-item,.studio-card,.ws-card,.adult-ai-status h2,.adult-ai-status p,.adult-ai-status .adult-ai-count,.adult-ai-status .adult-ai-consent{color:var(--n-ink)}
+.adult-app .feature .f-icon,.ws-icon,.studio-icon{color:#6d707b}
+.adult-app .log-item span.icon{border-color:var(--n-lo)}
+.adult-ai-status .adult-ai-chip,.ws-chip{background:var(--n-bg);border:0;color:var(--n-ink);box-shadow:inset 3px 3px 6px var(--n-lo),inset -3px -3px 6px var(--n-hi)}
+.adult-ai-status .adult-ai-stop{border:0;background:var(--n-bg);color:var(--n-ink);box-shadow:4px 4px 8px var(--n-lo),-4px -4px 8px var(--n-hi)}
+.adult-chat-origin,.ws-core-note,.ws-core-list,.ws-tag,.ws-card small,.ws-no,.studio-no,.studio-card small{color:var(--n-muted)}
+.studio-ready{color:#3f8a62}
+.studio-warn td{color:#b2562b}
+.studio-line,.studio-item,.studio-table th,.studio-table td{border-color:var(--n-lo)}
+/* workspace home */
+.ws-home{background:none}
+.ws-moon{box-shadow:inset 7px -5px 0 0 #aeb1ba,0 6px 14px var(--n-lo)}
+.ws-title{background:none;color:var(--n-ink);-webkit-text-fill-color:var(--n-ink)}
+.ws-sub,.ws-core h2{color:var(--n-ink)}
+.ws-sub-zh,.ws-core-zh{color:var(--n-muted)}
+.ws-line{background:linear-gradient(90deg,transparent,var(--n-lo),transparent);box-shadow:none}
+.ws-card:hover,.ws-card:focus-visible{border:0;transform:none}
+/* inputs, buttons, chat */
+.adult-app .field,.child-app textarea,.child-app .field{background:var(--n-bg);border:0;color:var(--n-ink);box-shadow:inset 6px 6px 12px var(--n-lo),inset -6px -6px 12px var(--n-hi)}
+.adult-app .field::placeholder,.child-app textarea::placeholder,.adult-app .ask-form input::placeholder{color:#9a9da6}
+.adult-app .outline-btn,.child-app .outline-btn{border:0;background:var(--n-bg);color:var(--n-ink);box-shadow:6px 6px 12px var(--n-lo),-6px -6px 12px var(--n-hi)}
+.adult-app .outline-btn:active,.child-app .outline-btn:active,.child-app .pink-btn:active{box-shadow:inset 4px 4px 8px var(--n-lo),inset -4px -4px 8px var(--n-hi)}
+.child-app .pink-btn{background:var(--n-bg);color:var(--n-cherry);box-shadow:6px 6px 12px var(--n-lo),-6px -6px 12px var(--n-hi)}
+.adult-app .linkish,.choice-account-dialog .linkish{color:var(--n-ink)}
+.adult-app .ask-form{border:0;background:var(--n-bg);box-shadow:inset 6px 6px 12px var(--n-lo),inset -6px -6px 12px var(--n-hi)}
+.adult-app .ask-form input{color:var(--n-ink)}
+.adult-app .ask-form button{color:var(--n-ink);background:var(--n-bg);box-shadow:4px 4px 8px var(--n-lo),-4px -4px 8px var(--n-hi)}
+.adult-app .chat-bubble{border:0;color:var(--n-ink)}
+.adult-app .chat-bubble.me{background:#e9ebef;box-shadow:inset 4px 4px 8px var(--n-lo),inset -4px -4px 8px var(--n-hi)}
+.adult-app .chat-bubble.ai{background:var(--n-bg);box-shadow:6px 6px 12px var(--n-lo),-6px -6px 12px var(--n-hi)}
+.adult-app .chat-form{background:#f3f4f6f0}
+.adult-app .task{background:var(--n-bg);box-shadow:inset 4px 4px 8px var(--n-lo),inset -4px -4px 8px var(--n-hi)}
+.adult-app .task input{accent-color:#6d707b}
+/* child */
+.child-app .welcome{margin-top:-20px}
+.child-app .welcome .greet,.child-app .welcome p,.child-app .reward p,.child-app .subject small,.child-app .parent-card p,.child-app .stat small{color:var(--n-muted)}
+.child-app .welcome .badge-level,.child-app .stat{background:var(--n-bg);color:var(--n-cherry);box-shadow:inset 4px 4px 8px var(--n-lo),inset -4px -4px 8px var(--n-hi)}
+.child-app .progress-track{background:var(--n-bg);box-shadow:inset 3px 3px 6px var(--n-lo),inset -3px -3px 6px var(--n-hi)}
+.child-app .subject{border:0;background:var(--n-bg)!important;box-shadow:8px 8px 16px var(--n-lo),-8px -8px 16px var(--n-hi)}
+.child-app .subject strong,.child-app .question-card h2,.child-app .reward strong,.child-app .parent-card h3{color:var(--n-ink)}
+.child-app .subject .chev{background:var(--n-bg);color:var(--n-ink);box-shadow:3px 3px 6px var(--n-lo),-3px -3px 6px var(--n-hi)}
+.child-app .grade-row button{border:0;background:var(--n-bg);color:var(--n-muted);box-shadow:4px 4px 8px var(--n-lo),-4px -4px 8px var(--n-hi)}
+.child-app .grade-row button.active{background:var(--n-bg);color:var(--n-cherry);font-weight:800;box-shadow:inset 4px 4px 8px var(--n-lo),inset -4px -4px 8px var(--n-hi)}
+.child-app .answer{background:var(--n-bg);color:var(--n-ink);border:0;box-shadow:5px 5px 10px var(--n-lo),-5px -5px 10px var(--n-hi)}
+.child-app .answer.selected{color:var(--n-cherry);box-shadow:inset 4px 4px 8px var(--n-lo),inset -4px -4px 8px var(--n-hi)}
+.child-app .bubble.me{background:#e9ebef}
+.child-app .stat strong{color:var(--n-cherry)}
 </style>
 </head>
 <body><div id="app" aria-live="off"></div>
@@ -197,7 +263,7 @@ function accountDialog(){return `<div class="choice-account-overlay"><section cl
 /* V9.4 · SAFE CONNECTION baseline marker */
 /* legacy anchor for apply_neluun_v95.py: <button class="choice-account-btn" type="button" data-action="homeAccount" aria-label="${s.auth.authenticated?'x':'y'}">x</button> */
 function choose(){s.mode='adult';s.adultView='home';s.homeAccountOpen=false;return (typeof v95Gate==='function'&&!s.v95Unlocked)?v95Gate():renderAdult()}
-function topbar(isAdult){const on=s.auth&&s.auth.authenticated;return `<div class="topbar"><button type="button" class="topbar__brand" data-action="goHome" aria-label="回到首頁" style="background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0">NELUUN <small>個人助理</small></button><span class="topbar__actions">${on?'<button type="button" data-action="goFamily">家長管理</button><button type="button" data-action="logout">登出</button>':'<button type="button" data-action="adultYou">登入</button>'}</span></div>`}
+function topbar(isAdult){const on=s.auth&&s.auth.authenticated;return `<div class="topbar"><button type="button" class="topbar__brand" data-action="goHome" aria-label="回到首頁" style="background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0">${isAdult?'NELUUN <small>AI 智能工作空間</small>':'MiNi N. <small>孩子的學習空間</small>'}</button><span class="topbar__actions">${on?'<button type="button" data-action="goFamily">家長管理</button><button type="button" data-action="logout">登出</button>':'<button type="button" data-action="adultYou">登入</button>'}</span></div>`}
 function nav(isAdult){let links=isAdult?[['home','⌂','首頁'],['chat','◉','對話'],['tools','◇','工具'],['you','♙','我的']]:[['home','⌂','首頁'],['subjects','▦','課程'],['ask','♡','提問'],['parent','♧','家長']];let current=isAdult?(s.adultView==='studio'?'tools':s.adultView):s.childView;return `<nav class="bottom" aria-label="${isAdult?'個人助理':'學習助理'}導覽">${links.map(([id,icon,title])=>`<button type="button" data-action="view" data-target="${id}" aria-current="${current===id?'page':'false'}" class="${current===id?'active':''}"><span class="nav-icon" aria-hidden="true">${icon}</span>${title}</button>`).join('')}</nav>`}
 function adultAiAvailable(){return s.authOnline && s.auth.authenticated && s.auth.aiEnabled &&
  !!s.auth.aiCostGuardReady && s.adultAiConsent === true &&
