@@ -46,7 +46,7 @@ function loadSW({ online = true, cached = {} } = {}) {
       addAll: async urls => { for (const u of urls) store[u] = 'shell:' + u; },
       put: async (k, v) => { const key = typeof k === 'string' ? k : new URL(k.url).pathname; store[key] = v; puts.push(key); }
     }),
-    keys: async () => ['old-cache', 'neluun-kids-shell-20261217c'],
+    keys: async () => ['old-cache', 'neluun-kids-shell-20261217d'],
     delete: async k => { deleted.push(k); return true; },
     match: async k => {
       const key = typeof k === 'string' ? k : new URL(k.url).pathname;
