@@ -398,8 +398,19 @@ async function refreshAuth(){if(location.protocol!=='https:'&&location.hostname!
   render();
  }catch{s.authOnline=false;s.adultAiConsent=false;render()}
 }
+// Same-room short context: only finished real-AI pairs of THIS chat, newest 6. Cleared with the chat. Never stored.
+function adultHistory(){
+ const out=[],m=s.adultMessages||[];
+ for(let i=0;i+1<m.length;i++){
+  if(m[i].role==='user'&&m[i+1].role==='assistant'&&m[i+1].source==='ai'&&!m[i+1].error&&!m[i+1].pending&&m[i+1].text){
+   out.push({role:'user',content:String(m[i].text)},{role:'assistant',content:String(m[i+1].text).slice(0,800)});i++;
+  }
+ }
+ return out.slice(-12);
+}
 async function sendAdult(text){
  const q=String(text||'').trim();if(!q||s.adultBusy)return;
+ const history=adultHistory();
  s.adultMessages.push({role:'user',text:q});s.adultConversations.push(q);s.adultView='chat';
  if(!adultAiAvailable()){
   s.adultMessages.push({role:'assistant',source:'demo',text:demoReply(q)});
@@ -409,12 +420,12 @@ async function sendAdult(text){
  const result={role:'assistant',source:'ai',pending:true,text:'正在等候 AI 回覆…'};
  s.adultMessages.push(result);render();window.scrollTo(0,document.body.scrollHeight);
  try{
-  const r=await serverJSON('/api/chat',{mode:'personal',message:q});
+  const r=await serverJSON('/api/chat',{mode:'personal',message:q,history});
   result.text=r.answer||'沒有取得可顯示的 AI 回覆。';result.pending=false;
  }catch(e){
   const common={sign_in:'登入狀態失效，請重新登入。',ai_disabled:'AI 已由伺服器關閉，未收到 AI 回覆。',
    quota_exceeded:'個人每日額度已用完。',platform_daily_cap:'全站今日安全額度已用完。',
-   platform_monthly_cap:'全站本月安全額度已用完。',upstream_error:'AI 服務連線失敗；此筆請求仍可能占用額度。'};
+   platform_monthly_cap:'全站本月安全額度已用完。',upstream_error:'AI 服務連線失敗；此筆請求仍可能占用額度。',budget_cap:'NELUUN 本月 AI 預算已用完。',bad_history:'對話上下文有誤，請按「清除」開新對話。'};
   result.text='⚠️ '+(common[e.code]||e.message||'請求未完成，沒有取得 AI 回覆。');
   result.error=true;result.pending=false;
  }finally{

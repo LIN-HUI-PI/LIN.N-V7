@@ -50,6 +50,12 @@ input,select{background:#f3f4f6;border:0;color:#3b3d45;box-shadow:inset 5px 5px 
 .child{border-top-color:#d3d6dc}.badge,.chk b{color:#2f7a4b}.chk b.bad{color:#b53a3a}
 details.panel>summary::after{color:#80838d}
 button.link,a{color:#3b3d45;background:none;box-shadow:none}
+button.aiSwitch.on{color:#2f7a4b}
+textarea{width:100%;padding:13px;margin:6px 0;border:0;border-radius:16px;background:#f3f4f6;color:#3b3d45;font:inherit;box-shadow:inset 5px 5px 10px var(--lo),inset -5px -5px 10px var(--hi)}
+.reportBox{margin:12px 0}.reportBox>summary{cursor:pointer;color:#80838d;font-size:14px}
+.aiExplain{margin-top:10px;padding:12px 14px;border-radius:14px;box-shadow:inset 4px 4px 8px var(--lo),inset -4px -4px 8px var(--hi)}
+.aiExplain p{margin:8px 0;font-size:14px;line-height:1.7}
+.aiBox{margin-top:14px}
 a.btn{display:block;text-align:center;text-decoration:none;font-weight:750;letter-spacing:.08em;padding:15px;margin:12px 0;border-radius:14px;background:#f3f4f6;box-shadow:6px 6px 12px var(--lo),-6px -6px 12px var(--hi)}
 a.btn:active{box-shadow:inset 4px 4px 8px var(--lo),inset -4px -4px 8px var(--hi)}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #e54457}
@@ -116,7 +122,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     <details id="auditBox" class="panel">
       <summary>操作紀錄</summary>
       <div id="auditList"></div>
-      <p class="note">只記錄你的重要操作（聲明與撤回監護聲明、移除驗證器、新增與刪除孩子、清除孩子的創作、開始與結束陪同）與時間，不含 IP 與孩子的學習內容。保存 180 天。</p>
+      <p class="note">只記錄你的重要操作（聲明與撤回監護聲明、移除驗證器、新增與刪除孩子、開啟與關閉 AI 允許、回報 AI 回答、清除孩子的創作、開始與結束陪同）與時間，不含 IP 與孩子的學習內容。保存 180 天。</p>
     </details>
     <details class="panel">
       <summary>孩子入口網址</summary>
@@ -223,6 +229,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
       show('declBox',!d.declaration);show('kidsBox',d.declaration);
       $('kidsUrl').textContent=kidsUrl();
       if(kidsUrl().indexOf('http')===0)$('kidsOpen').href=kidsUrl();else $('kidsOpen').classList.add('hidden');
+      aiVersion=d.aiAllowVersion||'';
       render(d.children||[]);
       auditPaint();
       $('addBox').open=(d.children||[]).length===0;
@@ -231,7 +238,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
       msg(e.message);
     }
   }
-  var AUDIT_TEXT={child_create:'新增孩子',child_remove:'刪除孩子',child_ai_clear:'清除孩子的創作',companion_start:'開始陪同',companion_end:'結束陪同',guardian_declare:'聲明為監護人',guardian_withdraw:'撤回監護聲明',totp_remove:'移除驗證器'};
+  var AUDIT_TEXT={child_ai_allow_on:'允許孩子使用 AI',child_ai_allow_off:'關閉孩子的 AI',ai_report:'回報 AI 回答',child_create:'新增孩子',child_remove:'刪除孩子',child_ai_clear:'清除孩子的創作',companion_start:'開始陪同',companion_end:'結束陪同',guardian_declare:'聲明為監護人',guardian_withdraw:'撤回監護聲明',totp_remove:'移除驗證器'};
   var AUDIT_NO_CHILD={guardian_declare:1,guardian_withdraw:1,totp_remove:1};
   async function auditPaint(){
     var box=$('auditList');
@@ -247,6 +254,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
       });
     }catch(e){box.textContent='';var n=document.createElement('p');n.className='note';n.textContent=e.message||'操作紀錄暫時無法讀取。';box.appendChild(n)}
   }
+  var aiVersion='';
   function render(children){
     codeTimers.forEach(clearInterval);codeTimers=[];
     var list=$('list');list.textContent='';
@@ -276,6 +284,59 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
       var end=document.createElement('button');end.type='button';end.className='secondary';end.textContent='結束陪同，立刻登出孩子';
       end.onclick=async function(){try{await api('/api/family/companion/end','POST',{childId:c.id});codeArea.textContent='';refresh()}catch(e){msg(e.message)}};
       box.appendChild(end);
+      var ai=document.createElement('div');ai.className='aiBox';
+      var aiH=document.createElement('p');aiH.innerHTML='<b>允許孩子使用 AI</b>';ai.appendChild(aiH);
+      var aiN=document.createElement('p');aiN.className='note';
+      aiN.textContent='MiNi N. 的 AI 目前尚未開放，所以這裡現在只會記下你的設定，孩子不會真的用到 AI，也不會產生任何費用。';
+      ai.appendChild(aiN);
+      var sw=document.createElement('button');sw.type='button';sw.className='aiSwitch'+(c.aiAllowed?' on':'');
+      sw.setAttribute('role','switch');sw.setAttribute('aria-checked',c.aiAllowed?'true':'false');
+      sw.textContent=c.aiAllowed?'已允許（按一下關閉）':'未允許（按一下開啟）';
+      var panel=document.createElement('div');panel.className='hidden';
+      function setAllow(allow,confirmed){
+        return api('/api/family/children/ai-allow','POST',{childId:c.id,allow:allow,version:aiVersion,confirmed:confirmed===true})
+          .then(function(){msg(allow?'已允許。MiNi N. 的 AI 目前尚未開放，這是你的設定紀錄。':'已關閉。孩子的 AI 請求會立刻停止，其他學習功能不受影響。');refresh()})
+          .catch(function(e){msg(e.message)});
+      }
+      sw.onclick=function(){
+        msg('');
+        if(c.aiAllowed)return setAllow(false);
+        if(c.aiConfirmed)return setAllow(true);
+        panel.classList.toggle('hidden');      // first time (or the explanation changed): show it once
+      };
+      ai.appendChild(sw);
+      var ex=document.createElement('div');ex.className='aiExplain';
+      [['AI 供應商','尚未選定。選定後會寫在這裡和兒童隱私說明裡；如果更換供應商，會再請你確認一次。'],
+       ['會傳送的資料','日後開放時，孩子向小 AI 提問的文字會先經過檢查，再傳給 AI 供應商。不會傳送孩子的名字、暱稱、生日、學校、住址或帳號資訊。'],
+       ['AI 可能出錯','生成式 AI 的回答可能不準確、不完整，也可能出現不適當的內容。MiNi N. 會加上安全檢查來降低這些情況，但無法保證完全避免。'],
+       ['MiNi N. 的用途與邊界','MiNi N. 是輔助孩子學習的工具，不是醫療、法律或心理諮詢，也不能取代大人的陪伴與判斷。孩子在你陪同下使用。'],
+       ['你的控制','你可以隨時關閉；關閉後孩子不能再送出新的 AI 提問，其他學習功能照常使用。你也可以回報某個具體的回答。']
+      ].forEach(function(x){var q=document.createElement('p');var bb=document.createElement('b');bb.textContent=x[0]+'：';q.appendChild(bb);q.appendChild(document.createTextNode(x[1]));ex.appendChild(q)});
+      var okb=document.createElement('button');okb.type='button';okb.textContent='我了解，允許「'+c.nickname+'」使用 AI';
+      okb.onclick=function(){return setAllow(true,true)};
+      ex.appendChild(okb);panel.appendChild(ex);ai.appendChild(panel);
+      box.appendChild(ai);
+      var rp=document.createElement('details');rp.className='reportBox';
+      var rs=document.createElement('summary');rs.textContent='回報 AI 的回答';rp.appendChild(rs);
+      var rn=document.createElement('p');rn.className='note';rn.textContent='如果覺得某個 AI 回答有問題，可以在這裡回報。我們只保存使用時間、模型與檢查結果，不保存孩子的問題或 AI 的回答，所以請在說明裡簡短描述，不要寫孩子的姓名或個資。';rp.appendChild(rn);
+      var rsel=document.createElement('select');rsel.setAttribute('aria-label','哪一次使用');rp.appendChild(rsel);
+      var rcat=document.createElement('select');rcat.setAttribute('aria-label','回報類型');
+      [['inaccurate','內容不正確'],['inappropriate','內容不適當'],['unsafe','有安全疑慮'],['privacy','涉及個人資料'],['other','其他']].forEach(function(x){var o=document.createElement('option');o.value=x[0];o.textContent=x[1];rcat.appendChild(o)});
+      rp.appendChild(rcat);
+      var rnote=document.createElement('textarea');rnote.maxLength=300;rnote.rows=3;rnote.placeholder='簡短說明（300 字內）';rnote.setAttribute('aria-label','說明');rp.appendChild(rnote);
+      var rsend=document.createElement('button');rsend.type='button';rsend.className='secondary';rsend.textContent='送出回報';
+      rsend.onclick=async function(){
+        try{await api('/api/family/ai-reports/create','POST',{childId:c.id,logId:rsel.value?Number(rsel.value):null,category:rcat.value,note:rnote.value});rnote.value='';msg('已收到你的回報，謝謝。')}catch(e){msg(e.message)}
+      };
+      rp.appendChild(rsend);
+      rp.addEventListener('toggle',async function(){
+        if(!rp.open)return;rsel.textContent='';
+        var none=document.createElement('option');none.value='';none.textContent='不指定哪一次';rsel.appendChild(none);
+        try{var l=await api('/api/family/ai-log?childId='+encodeURIComponent(c.id));
+          (l.entries||[]).forEach(function(e){var o=document.createElement('option');o.value=e.id;o.textContent=new Date(e.at*1000).toLocaleString('zh-TW',{hour12:false})+'｜'+e.model;rsel.appendChild(o)});
+        }catch(e){}
+      });
+      box.appendChild(rp);
       var clr=document.createElement('button');clr.type='button';clr.className='secondary';clr.textContent='清除孩子的創作（小 AI 與版本紀錄）';
       clr.onclick=async function(){
         if(!confirm('確定清除「'+c.nickname+'」的小 AI 與所有版本紀錄？無法復原。'))return;

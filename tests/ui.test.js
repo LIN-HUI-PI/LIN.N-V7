@@ -93,3 +93,17 @@ test('Upstream quota rejection is shown as failure, never as a successful AI ans
  assert.match(h.app.innerHTML,/全站本月安全額度已用完/);
  assert.match(h.app.innerHTML,/NELUUN · 傳送失敗/);
 });
+
+test('Same-room context: the next question carries the finished AI pairs of this chat; clearing the chat clears the context',async()=>{
+ const h=harness({authenticated:true,aiEnabled:true,remaining:5});await h.settle();h.click('mode',{mode:'adult'});
+ h.change('adultAiConsent',true);
+ h.click('adultPrompt',{prompt:'第一句'});await h.settle();
+ assert.deepEqual(JSON.parse(h.chatCalls()[0].opts.body).history,[]);
+ h.click('adultPrompt',{prompt:'第二句'});await h.settle();
+ const second=JSON.parse(h.chatCalls()[1].opts.body);
+ assert.deepEqual(second.history,[{role:'user',content:'第一句'},{role:'assistant',content:'測試 AI 回覆'}]);
+ assert.equal(second.message,'第二句');
+ h.click('clearAdult');
+ h.click('adultPrompt',{prompt:'新對話'});await h.settle();
+ assert.deepEqual(JSON.parse(h.chatCalls()[2].opts.body).history,[]);
+});

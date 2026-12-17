@@ -7,6 +7,10 @@ const SESSION_REMEMBER_SECONDS = 30 * 24 * 3600;
 const CODE_SECONDS = 10 * 60;
 const CONSENT_VERSION = 'guardian-declaration-v1-2026-10';
 const COOKIE_NAME = 'neluun_sid';
+import { callModel, costMicro, estimateInputTokens } from './ai_gateway.js';
+import { buildContext } from './ai_context.js';
+import { aiRuntime, reserveSpend, addSpend, logUsage } from './ai_ops.js';
+const AI_SYSTEM = '你是 NELUUN 個人助理。使用繁體中文，尊重使用者自主權，清楚、簡潔回答。切勿推斷未提供的敏感個人資訊；若涉及兒童私密資訊，請提醒避免提供。';
 
 const json = (value, status = 200, headers = {}) => new Response(JSON.stringify(value), {
   status, headers: {
@@ -29,20 +33,6 @@ const clampLimit = (value, maximum) => {
   const n = Number(value);
   return Number.isInteger(n) && n >= 0 ? Math.min(n, maximum) : 0;
 };
-// By default, even configured OpenAI credentials do not grant usable AI quota.
-// A separate explicit Cloudflare quota variable is required.
-const freeLimit = env => clampLimit(env.FREE_AI_DAILY_LIMIT, 5);
-const paidLimit = env => clampLimit(env.PAID_AI_DAILY_LIMIT, 25);
-// These are shared ceilings across every adult account. Both default to zero (fail closed).
-// Per-user caps alone do NOT control the platform's total API bill.
-const globalDailyLimit = env => clampLimit(env.GLOBAL_AI_DAILY_LIMIT, 100);
-const globalMonthlyLimit = env => clampLimit(env.GLOBAL_AI_MONTHLY_LIMIT, 1000);
-const aiModel = env => env.AI_MODEL || 'gpt-6-luna';
-const allowedModel = env => aiModel(env) === 'gpt-6-luna';
-const costGuardsReady = env => globalDailyLimit(env) > 0 && globalMonthlyLimit(env) > 0 && allowedModel(env);
-const aiConfigured = env => authReady(env) && env.AI_ENABLED === 'true' &&
-  !!env.OPENAI_API_KEY && costGuardsReady(env);
-
 function cookieHeader(token, durationSeconds = null) {
   const parts = [`${COOKIE_NAME}=${token}`, 'Path=/', 'HttpOnly', 'Secure', 'SameSite=Strict'];
   if (durationSeconds !== null) parts.push(`Max-Age=${durationSeconds}`);
@@ -60,11 +50,11 @@ async function session(req, env) {
     FROM sessions s JOIN users u ON s.user_id=u.id
     WHERE s.token_hash=? AND s.expires_at>?`).bind(hash, epoch()).first();
 }
-async function bodyJSON(req) {
+async function bodyJSON(req, maxBytes = 4096) {
   const len = Number(req.headers.get('content-length') || 0);
-  if (len > 4096) throw Error('too_large');
+  if (len > maxBytes * 3) throw Error('too_large');
   const raw = await req.text();
-  if (raw.length > 4096) throw Error('too_large');
+  if (raw.length > maxBytes) throw Error('too_large');
   try { return JSON.parse(raw); } catch { throw Error('bad_json'); }
 }
 function onlySameOrigin(req) {
@@ -185,7 +175,8 @@ async function currentUser(req, env) {
     guardianDeclaration = !!rec?.declared_at && !rec.withdrawn_at;
   }
   const plan = await userPlan(user, env);
-  const limit = !user || !aiConfigured(env) ? 0 : plan === 'paid' ? paidLimit(env) : freeLimit(env);
+  const rt = user ? await aiRuntime(env) : { mode: 'off', guardsReady: false };
+  const limit = !user || rt.mode === 'off' || !authReady(env) ? 0 : plan === 'paid' ? rt.paidDaily : rt.freeDaily;
   let used = 0;
   if (user && limit > 0) {
     const day = new Date().toISOString().slice(0, 10);
@@ -198,7 +189,7 @@ async function currentUser(req, env) {
     authEnabled: authReady(env), plan, aiEnabled: limit > 0,
     guardianDeclaration, guardianIdentityVerified: false, childAIEnabled: false,
     dailyAiLimit: limit, dailyAiUsed: used, dailyAiRemaining: Math.max(0, limit - used),
-    aiCostGuardReady: costGuardsReady(env), billingEnabled: false, cloudLearningSyncEnabled: false,
+    aiCostGuardReady: !!rt.guardsReady && authReady(env), billingEnabled: false, cloudLearningSyncEnabled: false,
     rememberLoginOption: true,
   });
 }
@@ -234,11 +225,12 @@ async function aiChat(req, env) {
   // Check authentication and user plan before even considering an upstream AI request.
   const user = await session(req, env);
   if (!user) return fail(401, 'sign_in', '請先登入個人助理。');
-  const body = await bodyJSON(req);
+  const body = await bodyJSON(req, 16384);
   if (body.mode !== 'personal') return fail(403, 'child_ai_disabled', '學習助理 AI 尚未開放。');
-  if (!aiConfigured(env)) return fail(503, 'ai_disabled', 'AI 尚未啟用；不會產生付費請求。');
+  const rt = await aiRuntime(env);
+  if (!authReady(env) || rt.mode === 'off') return fail(503, 'ai_disabled', 'AI 尚未啟用；不會產生付費請求。');
   const plan = await userPlan(user, env);
-  const limit = plan === 'paid' ? paidLimit(env) : freeLimit(env);
+  const limit = plan === 'paid' ? rt.paidDaily : rt.freeDaily;
   if (limit === 0) return fail(403, 'tier_not_enabled', '此方案目前未開放 AI 使用。');
   const prompt = String(body.message || '').trim();
   if (!prompt || prompt.length > 800) return fail(400, 'invalid_message', '訊息不可空白或超過 800 字。');
@@ -255,37 +247,42 @@ async function aiChat(req, env) {
   const utcMonth = utcDay.slice(0, 7);
   const nextDay = Math.floor(Date.parse(utcDay + 'T00:00:00Z') / 1000) + 86400;
   const nextMonth = Math.floor(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1) / 1000);
-  if (!await reserveGlobalAiCall(env, 'month', utcMonth, globalMonthlyLimit(env), nextMonth))
+  if (!await reserveGlobalAiCall(env, 'month', utcMonth, rt.globalMonthly, nextMonth))
     return fail(429, 'platform_monthly_cap', 'NELUUN 本月 AI 安全額度已達上限，未發送新請求。');
-  if (!await reserveGlobalAiCall(env, 'day', utcDay, globalDailyLimit(env), nextDay))
+  if (!await reserveGlobalAiCall(env, 'day', utcDay, rt.globalDaily, nextDay))
     return fail(429, 'platform_daily_cap', 'NELUUN 今日 AI 安全額度已達上限，未發送新請求。');
-  let answer;
+  // Money guard: reserve the worst-case cost atomically BEFORE the request, then settle to the real cost.
+  const ctx = buildContext(body.history);
+  if (!ctx.ok) return fail(400, 'bad_history', '對話上下文格式不正確。');
+  const messages = [...ctx.messages, { role: 'user', content: prompt }];
+  const maxOut = 320;
+  const reserved = rt.mode === 'ops'
+    ? costMicro(rt.provider, rt.model, estimateInputTokens(AI_SYSTEM, messages), maxOut) : 0;
+  if (rt.mode === 'ops' && rt.provider !== 'mock' &&
+      !await reserveSpend(env, 'm:' + utcMonth, reserved, rt.budgetMicro))
+    return fail(429, 'budget_cap', 'NELUUN 本月 AI 預算已達上限，未發送新請求。');
+  let result;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 18000);
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 18000);
-    let response;
-    try {
-      response = await fetch('https://api.openai.com/v1/responses', {
-        method: 'POST', headers: { Authorization: `Bearer ${env.OPENAI_API_KEY}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: aiModel(env), reasoning: { effort: 'none' },
-          input: [
-            { role: 'system', content: '你是 NELUUN 個人助理。使用繁體中文，尊重使用者自主權，清楚、簡潔回答。切勿推斷未提供的敏感個人資訊；若涉及兒童私密資訊，請提醒避免提供。' },
-            { role: 'user', content: prompt },
-          ],
-          max_output_tokens: 320, store: false,
-        }), signal: controller.signal,
-      });
-    } finally { clearTimeout(timeout); }
-    if (!response.ok) return fail(502, 'upstream_error', 'AI 服務暫時無法回應。此筆請求已占用當日額度。');
-    const data = await response.json();
-    answer = (data.output || []).flatMap(x => x.content || [])
-      .filter(x => x.type === 'output_text').map(x => x.text).join('\n').trim() || data.output_text;
+    result = await callModel({ provider: rt.provider, model: rt.model, env, system: AI_SYSTEM, messages,
+      maxOutputTokens: maxOut, signal: controller.signal });
   } catch {
+    // The reservation stays: a failed call may still have been billed, so we keep the cap conservative.
+    if (rt.mode === 'ops') { try { await logUsage(env, { day: utcDay, provider: rt.provider, model: rt.model,
+      inputTokens: 0, outputTokens: 0, costMicro: reserved, status: 'upstream_error' }); } catch { /* best effort */ } }
     return fail(502, 'upstream_error', 'AI 服務連線逾時或失敗。此筆請求已占用當日額度。');
+  } finally { clearTimeout(timeout); }
+  if (rt.mode === 'ops') {
+    const actual = costMicro(rt.provider, rt.model, result.inputTokens, result.outputTokens);
+    try {
+      if (rt.provider !== 'mock') await addSpend(env, 'm:' + utcMonth, actual - reserved);
+      await logUsage(env, { day: utcDay, provider: rt.provider, model: rt.model, inputTokens: result.inputTokens,
+        outputTokens: result.outputTokens, costMicro: actual, status: 'ok' });
+    } catch { /* the answer was already paid for; never lose it over bookkeeping */ }
   }
-  return json({ ok: true, answer: answer || '目前沒有取得可顯示的回覆。',
-    quotaUsed: allowed.used, quotaLimit: limit, plan });
+  return json({ ok: true, answer: result.text || '目前沒有取得可顯示的回覆。',
+    quotaUsed: allowed.used, quotaLimit: limit, plan, contextTurns: ctx.messages.length / 2 });
 }
 export default {
   async fetch(req, env) {

@@ -276,6 +276,9 @@ async function deleteAccount(req, env, user) {
   const run = (sql, ...a) => env.DB.prepare(sql).bind(...a).run();
   await run('DELETE FROM child_sessions WHERE guardian_user_id=?', id);
   await run('DELETE FROM child_entry_codes WHERE guardian_user_id=?', id);
+  for (const tb of ['ai_answer_reports', 'child_ai_allow_events', 'child_ai_allow'])
+    try { await run(`DELETE FROM ${tb} WHERE guardian_user_id=?`, id); } catch { /* table not migrated yet */ }
+  try { await run('DELETE FROM child_ai_log WHERE child_id IN (SELECT id FROM children WHERE guardian_user_id=?)', id); } catch { /* table not migrated yet */ }
   await run('DELETE FROM children WHERE guardian_user_id=?', id);
   await run('DELETE FROM guardian_declarations WHERE user_id=?', id);
   await run('DELETE FROM parent_totp_recovery WHERE user_id=?', id);
@@ -285,6 +288,7 @@ async function deleteAccount(req, env, user) {
   await run('DELETE FROM parent_challenges WHERE session_hash IN (SELECT token_hash FROM sessions WHERE user_id=?)', id);
   await run('DELETE FROM sessions WHERE user_id=?', id);
   await run('DELETE FROM login_codes WHERE email=?', user.email);
+  try { await run('DELETE FROM admin_audit WHERE admin_email=?', user.email.toLowerCase()); } catch { /* table not migrated */ }
   await run('DELETE FROM users WHERE id=?', id);
   return respond({ ok: true, message: '帳號與所有資料已刪除。' }, 200,
     { 'set-cookie': 'neluun_sid=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0' });
@@ -293,6 +297,7 @@ const paths = new Set(['/api/parent/status', '/api/parent/challenge',
   '/api/parent/verify', '/api/parent/lock', '/api/parent/totp/status',
   '/api/parent/totp/begin', '/api/parent/totp/confirm', '/api/parent/totp/verify',
   '/api/parent/totp/remove', '/api/parent/pepper-fp']);
+import { handleAdmin, isAdmin, ADMIN_PATHS } from './ai_admin_api.js';
 export default {
   async fetch(req, env) {
     const pathname = new URL(req.url).pathname;
@@ -301,14 +306,16 @@ export default {
     const logout = pathname === '/api/auth/logout';
     const sensitiveOld = pathname === '/api/chat' ||
       pathname === '/api/guardian/declare' || pathname === '/api/guardian/withdraw';
+    const admin = pathname.startsWith('/api/admin/');
     const family = pathname.startsWith('/api/family/');
     const accountDelete = pathname === '/api/account/delete';
     // The adult site never serves the child API: children use their own site.
     if (pathname.startsWith('/api/kids/')) return deny(404, 'unknown_endpoint', '這裡沒有學習助理入口。');
-    if (!parent && !privateStatus && !logout && !sensitiveOld && !family && !accountDelete) return base.fetch(req, env);
+    if (admin && !Object.hasOwn(ADMIN_PATHS, pathname)) return deny(404, 'unknown_endpoint', '找不到 API。');
+    if (!parent && !privateStatus && !logout && !sensitiveOld && !family && !accountDelete && !admin) return base.fetch(req, env);
     if (parent && !paths.has(pathname)) return deny(404, 'unknown_endpoint', '安全驗證路徑不存在。');
     if (family && !Object.hasOwn(FAMILY_ROUTES, pathname)) return deny(404, 'unknown_endpoint', '找不到 API。');
-    const isGet = family ? FAMILY_ROUTES[pathname] === 'GET' : (pathname === '/api/parent/status' || pathname === '/api/parent/totp/status' || pathname === '/api/parent/pepper-fp' || privateStatus);
+    const isGet = admin ? ADMIN_PATHS[pathname] === 'GET' : family ? FAMILY_ROUTES[pathname] === 'GET' : (pathname === '/api/parent/status' || pathname === '/api/parent/totp/status' || pathname === '/api/parent/pepper-fp' || privateStatus);
     if (req.method !== (isGet ? 'GET' : 'POST')) return deny(405, 'method_not_allowed', '方法不支援。');
     if (req.method === 'POST' && !sameOrigin(req)) return deny(403, 'origin_required', '來源驗證失敗。');
     // Logout must remain operational even when step-up is unconfigured.
@@ -329,6 +336,13 @@ export default {
       const user = await identity(req, env);
       if (!user) return deny(401, 'sign_in', '尚未登入。請先在個人助理入口用 Email 登入。');
       if (accountDelete) return await deleteAccount(req, env, user);
+      if (admin) {
+        // Admin = allow-listed email AND a fresh step-up grant. A hidden URL alone protects nothing.
+        if (!isAdmin(env, user)) return deny(404, 'unknown_endpoint', '找不到 API。');
+        if (!(await access(env, user)).adultAccess)
+          return deny(403, 'adult_locked', '需要先通過二次驗證。');
+        return await handleAdmin(req, env, user, pathname);
+      }
       if (family) {
         if (!(await access(env, user)).adultAccess)
           return deny(403, 'adult_locked', '需要先通過二次驗證。請重新整理本頁。');
@@ -342,7 +356,13 @@ export default {
         const result = await base.fetch(req, env);
         // Withdrawing the guardian declaration ends every child session at once.
         if (pathname === '/api/guardian/withdraw' && result.ok)
-          await revokeChildAccess(env, { guardianId: user.id });
+          { await revokeChildAccess(env, { guardianId: user.id });
+            try {   // withdrawing the guardian declaration switches every child's AI OFF; the history is kept
+              const tt = Math.floor(Date.now() / 1000);
+              await env.DB.prepare('INSERT INTO child_ai_allow_events(guardian_user_id,child_id,allowed,explanation_version,safety_policy_version,created_at) ' +
+                'SELECT guardian_user_id,child_id,0,version,safety_policy_version,? FROM child_ai_allow WHERE guardian_user_id=? AND allowed=1').bind(tt, user.id).run();
+              await env.DB.prepare('UPDATE child_ai_allow SET allowed=0,updated_at=? WHERE guardian_user_id=?').bind(tt, user.id).run();
+            } catch { /* table not migrated yet */ } }
         if (result.ok && pathname === '/api/guardian/declare') await audit(env, user.id, 'guardian_declare');
         if (result.ok && pathname === '/api/guardian/withdraw') await audit(env, user.id, 'guardian_withdraw');
         return result;
