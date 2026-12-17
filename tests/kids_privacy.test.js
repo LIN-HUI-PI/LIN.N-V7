@@ -86,3 +86,22 @@ test('Data-flow section matches the code today: no AI question path, nothing pro
   assert.ok(!/callModel|ai_gateway|api\.openai|api\.anthropic|googleapis|fetch\(\s*['"`]https?:/.test(api), 'kids API never calls an outside service');
   assert.equal([...api.matchAll(/\bfetch\(/g)].length, 1 + 1);   // the Worker's own handler and the static-asset lookup only
 });
+
+test('Numbers and flows written on the public pages match the code (limits, durations, who verifies how)', async () => {
+  const { CODE_TTL, SESSION_CHOICES, MAX_CHILDREN } = await import('../src/v95_family_shared.js');
+  const { AUDIT_RETENTION } = await import('../src/v95_family_api.js');
+  const { LOG_RETENTION } = await import('../src/child_ai_gate.js');
+  const kp = readFileSync('site-public/kids-privacy.html', 'utf8'), pp = readFileSync('site-public/privacy.html', 'utf8');
+  const text = h => h.replace(/<[^>]*>/g, ' ');
+  assert.equal(CODE_TTL, 600); assert.ok(text(kp).includes('10 分鐘'));
+  assert.deepEqual(SESSION_CHOICES, [30, 45, 60]); assert.ok(text(kp).includes('30、45 或 60 分鐘'));
+  assert.equal(AUDIT_RETENTION / 86400, 180); assert.ok(text(kp).includes('180 天') && text(pp).includes('180 天'));
+  assert.equal(LOG_RETENTION / 86400, 90); assert.ok(text(kp).includes('90 天'));
+  const src = readFileSync('src/index.js', 'utf8');
+  assert.ok(/SESSION_SHORT_SECONDS = 24 \* 3600/.test(src) && /SESSION_REMEMBER_SECONDS = 30 \* 24 \* 3600/.test(src));
+  assert.ok(text(pp).includes('24 小時') && text(pp).includes('30 天'));
+  const parent = readFileSync('src/v95_parent_api.js', 'utf8');
+  assert.ok(/GRANT_TTL = 600/.test(parent) && /use_totp/.test(parent), 'step-up: email code, or the authenticator once enrolled; valid 10 minutes');
+  assert.ok(/驗證器 App，則改用驗證器/.test(kp) && /信箱的 6 位數驗證碼/.test(kp), 'the page must not claim the authenticator is mandatory');
+  assert.ok(MAX_CHILDREN >= 1);
+});
