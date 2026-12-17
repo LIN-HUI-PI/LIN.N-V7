@@ -38,7 +38,7 @@ export async function handleAdmin(req, env, user, pathname) {
   }
   if (pathname === '/api/admin/ai/reports') {
     try {   // parents' reports about AI answers, newest first; technical record only (no question/answer text exists)
-      const rows = (await env.DB.prepare('SELECT r.id,r.category,r.note,r.status,r.created_at,r.child_id,l.provider,l.model,l.input_check,l.output_check,l.outcome,l.safety_policy_version,l.created_at AS log_at ' +
+      const rows = (await env.DB.prepare('SELECT r.id,r.category,r.note,r.status,r.created_at,r.child_id,l.provider,l.model,l.input_check,l.output_check,l.outcome,l.input_level,l.pii_redacted,l.safety_policy_version,l.created_at AS log_at ' +
         'FROM ai_answer_reports r LEFT JOIN child_ai_log l ON l.id=r.log_id ORDER BY r.id DESC LIMIT 50').bind().all()).results || [];
       return reply({ ok: true, reports: rows });
     } catch { return reply({ ok: true, reports: [], unavailable: true }); }

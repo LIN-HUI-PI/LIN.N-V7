@@ -37,5 +37,8 @@ Branch `neluun-v9-6-ai` (from `neluun-v9-5-safety`). Nothing here touches `produ
 - Withdrawing the guardian declaration switches every child's AI OFF and keeps the history. Child or account deletion removes all of these rows.
 - Open decision for the owner: whether the ON/OFF history and reports should survive child or account deletion as evidence (currently they are deleted, to match the deletion promise). Needs professional advice.
 
+## Child safety layer (levels 1/2/3, mock only; child AI stays OFF)
+Details, case table and actual results: `docs/V96_CHILD_SAFETY.md`. Code: `src/child_safety.js`, `src/child_chat_pipeline.js` (not connected to any route). Tests: `tests/child_safety.test.js`.
+
 ## Not done yet (next stages)
 Safety Valve proxy hook beyond the status flag, child AI (needs parent consent flow), official re-check of OpenAI and Google model names and prices, privacy policy update.

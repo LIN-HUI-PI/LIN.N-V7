@@ -137,7 +137,7 @@ function loadReports(){
       var h=document.createElement('p');h.textContent='#'+r.id+'｜'+(CAT[r.category]||r.category)+'｜'+(ST[r.status]||r.status)+'｜'+time(r.created_at);d.appendChild(h);
       var n=document.createElement('p');n.className='muted';n.textContent=r.note||'（沒有說明）';d.appendChild(n);
       var t=document.createElement('p');t.className='muted';
-      t.textContent=r.provider?('技術紀錄：'+r.provider+'／'+r.model+'｜輸入檢查 '+r.input_check+'｜輸出檢查 '+r.output_check+'｜'+r.outcome+'｜安全政策 '+r.safety_policy_version):'技術紀錄：未指定或已過期刪除';
+      t.textContent=r.provider?('技術紀錄：'+r.provider+'／'+r.model+'｜輸入檢查 '+r.input_check+'｜輸出檢查 '+r.output_check+'｜'+r.outcome+'｜等級 '+(r.input_level||'-')+(r.pii_redacted?'｜已遮蔽個資':'')+'｜安全政策 '+r.safety_policy_version):'技術紀錄：未指定或已過期刪除';
       d.appendChild(t);
       ['reviewing','closed','open'].filter(function(s){return s!==r.status}).forEach(function(s){
         var b=document.createElement('button');b.type='button';b.textContent='標為「'+ST[s]+'」';

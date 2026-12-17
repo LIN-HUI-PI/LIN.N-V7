@@ -205,10 +205,10 @@ async function listAiLog(req, env, user) {
   const child = await ownChild(env, user.id, childId);
   if (!child) return deny(404, 'child_not_found', '找不到這個孩子檔案。');
   try {
-    const rows = await env.DB.prepare('SELECT id,provider,model,input_check,output_check,outcome,created_at FROM child_ai_log WHERE child_id=? ORDER BY id DESC LIMIT 20')
+    const rows = await env.DB.prepare('SELECT id,provider,model,input_check,output_check,outcome,input_level,pii_redacted,created_at FROM child_ai_log WHERE child_id=? ORDER BY id DESC LIMIT 20')
       .bind(child.id).all();
     return respond({ ok: true, entries: (rows.results || []).map(r => ({ id: r.id, provider: r.provider, model: r.model,
-      inputCheck: r.input_check, outputCheck: r.output_check, outcome: r.outcome, at: r.created_at })) });
+      inputCheck: r.input_check, outputCheck: r.output_check, outcome: r.outcome, inputLevel: r.input_level, piiRedacted: r.pii_redacted === 1, at: r.created_at })) });
   } catch { return respond({ ok: true, entries: [] }); }
 }
 

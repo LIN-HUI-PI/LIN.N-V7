@@ -32,8 +32,10 @@ CREATE TABLE IF NOT EXISTS child_ai_log (
   model TEXT NOT NULL,
   safety_policy_version TEXT NOT NULL,
   input_check TEXT NOT NULL,             -- pass | blocked | na
-  output_check TEXT NOT NULL,            -- pass | blocked | na
-  outcome TEXT NOT NULL,                 -- ok | blocked_input | blocked_output | error
+  output_check TEXT NOT NULL,            -- pass | rewritten | blocked | na
+  outcome TEXT NOT NULL,                 -- ok | careful | safe_reply | blocked_output | error
+  input_level INTEGER,                   -- 1 | 2 | 3 (the level the input safety layer assigned; no text)
+  pii_redacted INTEGER NOT NULL DEFAULT 0, -- 1 if personal data was masked before sending; a flag only
   input_tokens INTEGER NOT NULL DEFAULT 0,
   output_tokens INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL

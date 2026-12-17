@@ -210,7 +210,7 @@ test('Technical log keeps metadata only (no question or answer), prunes at 90 da
     assert.equal(count(w.db, 'child_ai_log'), 1);
     const l = await parent('/api/family/ai-log?childId=' + childId);
     assert.equal(l.status, 200); assert.equal(l.json.entries.length, 1);
-    assert.deepEqual(Object.keys(l.json.entries[0]).sort(), ['at', 'id', 'inputCheck', 'model', 'outcome', 'outputCheck', 'provider']);
+    assert.deepEqual(Object.keys(l.json.entries[0]).sort(), ['at', 'id', 'inputCheck', 'inputLevel', 'model', 'outcome', 'outputCheck', 'piiRedacted', 'provider']);
     assert.equal((await parent('/api/family/ai-log?childId=nope')).status, 404);
   } finally { w.restore(); }
 });
