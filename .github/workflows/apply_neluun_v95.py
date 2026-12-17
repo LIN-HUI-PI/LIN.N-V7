@@ -8,14 +8,25 @@ import re
 
 GATE_CSS = r'''
 /* V9.5 local guardian gate preview; not native/OS or server-side authorization */
-.v95-protect{min-height:75vh;display:grid;place-items:center;padding:24px;background:#0f0e0d;color:#ead4b1}
-.v95-card{width:min(100%,520px);padding:28px;border:1px solid #9b7b4b;border-radius:24px;background:#221c16;box-shadow:0 12px 35px #0005}
-.v95-card h1{font-family:Georgia,serif;font-size:30px;font-weight:500;margin:0 0 12px}
-.v95-card p,.v95-card small{line-height:1.65;color:#d5c4ac}
-.v95-card label{display:block;margin:16px 0 8px}
-.v95-card input{width:100%;min-height:48px;border-radius:12px;border:1px solid #8b744b;background:#100e0c;color:#fff;padding:12px}
-.v95-card button{margin:16px 10px 4px 0;padding:12px 18px;border:1px solid #b89968;border-radius:12px;color:#21180f;background:#ebc891}
-.v95-card button.v95-secondary{background:transparent;color:#ead4b1}
+.v95-protect{min-height:100vh;display:block;position:relative;overflow:hidden;padding:0;background:#f3f4f6;color:#3b3d45;--lo:#d3d6dc;--hi:#ffffff}
+.v95-card{width:min(calc(100% - 36px),520px);margin:0 auto;padding:30px 24px;border:0;border-radius:28px;background:#f3f4f6;box-shadow:9px 9px 18px var(--lo),-9px -9px 18px var(--hi);position:relative;top:40px}
+.v95-card h1{font-family:Georgia,serif;font-size:30px;font-weight:500;letter-spacing:.14em;margin:0 0 12px;color:#3b3d45}
+.v95-card p,.v95-card small{line-height:1.65;color:#6f727c}
+.v95-card label{display:block;margin:16px 0 8px;color:#6f727c}
+.v95-card input{width:100%;min-height:50px;border-radius:18px;border:0;background:#f3f4f6;color:#3b3d45;padding:12px 18px;box-shadow:inset 6px 6px 12px var(--lo),inset -6px -6px 12px var(--hi)}
+.v95-card input[type=checkbox]{width:22px;min-height:0;height:22px;padding:0;margin:0 10px 0 0;flex:none;border-radius:7px;box-shadow:inset 3px 3px 6px var(--lo),inset -3px -3px 6px var(--hi);-webkit-appearance:none;appearance:none;background:#f3f4f6;display:inline-block;vertical-align:middle}
+.v95-card input[type=checkbox]:checked{background:#3b3d45;box-shadow:none}
+.v95-card button{margin:16px 10px 4px 0;padding:13px 22px;border:0;border-radius:18px;color:#3b3d45;font-weight:700;letter-spacing:.1em;background:#f3f4f6;box-shadow:6px 6px 12px var(--lo),-6px -6px 12px var(--hi)}
+.v95-card button.v95-secondary{font-weight:500;color:#6f727c}
+.v95-brand{position:absolute;top:30px;right:24px;font:600 12px Georgia,serif;letter-spacing:.32em;color:#80838d}
+.v95-pill{position:absolute;display:flex;align-items:center;border:0;margin:0;color:#3b3d45;background:#f3f4f6;font-family:inherit;text-decoration:none;box-shadow:9px 9px 18px var(--lo),-9px -9px 18px var(--hi)}
+.v95-pill.p1{left:0;top:96px;width:min(52%,230px);height:96px;border-radius:0 96px 96px 0;justify-content:center;font:500 22px Georgia,serif;letter-spacing:.2em}
+.v95-pill.p2{left:11%;top:270px;width:min(64%,280px);height:104px;border-radius:104px;justify-content:center;font:700 20px Georgia,serif;letter-spacing:.14em}
+.v95-pill.p3{left:0;top:450px;width:min(58%,260px);height:84px;border-radius:0 84px 84px 0;justify-content:flex-start;padding:0 0 0 30px;font-size:16px;font-weight:600;letter-spacing:.16em;cursor:pointer}
+.v95-cap{position:absolute;font-size:11px;letter-spacing:.24em;color:#80838d}
+.v95-hero{position:absolute;left:26px;right:26px;top:575px;color:#3b3d45}
+.v95-hero b{display:block;font-size:20px;line-height:1.5;letter-spacing:.08em;font-weight:700}
+.v95-hero span{display:block;margin-top:6px;font-size:13px;line-height:1.7;color:#80838d;letter-spacing:.06em}
 .v95-error{border:1px solid #d17d7d;background:#491b1b;color:white;border-radius:12px;padding:12px;margin:12px 0}
 '''
 
@@ -92,7 +103,7 @@ async function v95RequireServer(){
   v95ServerVerified=false;throw Error('請先完成家長電子郵件二次驗證。');
  }
 }
-function v95Landing(){return '<div class="v95-protect"><section class="v95-card" style="text-align:center"><h1 style="font-family:Georgia,serif;font-weight:500">NELUUN</h1><p style="margin:0;font-size:18px;letter-spacing:.3em">個人助理</p><p style="margin:4px 0 0;letter-spacing:.2em;font-size:12px">PERSONAL ASSISTANT</p><h2 style="font-family:Georgia,serif;font-weight:500">留一點安靜，<br>給今天的自己。</h2><p>個人工作與生產力：對話、待辦與筆記，整理在同一個地方。</p><p>用電子郵件驗證碼登入，不需要設定密碼。</p><button type="button" data-action="showLogin">登入</button><p style="font-size:12px;margin-top:18px">孩子的「學習助理」（兒童學習與教育科技）是另一個獨立網站，家長登入後可在家長頁產生 8 位數入場代碼。</p></section></div>'}
+function v95Landing(){return '<div class="v95-protect" style="min-height:760px"><div class="v95-brand">NELUUN</div><div class="v95-pill p1">NELUUN</div><div class="v95-cap" style="left:30px;top:204px">AI 智能工作空間</div><a class="v95-pill p2" href="https://kids.neluun.app">MiNi N.</a><div class="v95-cap" style="left:calc(11% + 28px);top:386px">孩子的學習空間</div><button type="button" class="v95-pill p3" data-action="showLogin">登入您的信箱</button><div class="v95-hero"><b>智能與學習，<br>人與 AI 的互動 App。</b><span>AI 功能逐步開放，目前尚未提供 AI 回答與付費功能。</span></div></div>'}
 function v95Gate(){if(s.auth&&s.auth.authenticated){if(new URLSearchParams(location.search).get('next')==='family'){location.replace('./family.html');return ''}s.v95Unlocked=true;return s.mode==='child'?renderChild():renderAdult()}if(!s.v95ShowLogin)return v95Landing();const h=v95GateBase();return h}
 const v95PaaOrig=performAccountAction;
 performAccountAction=async function(t){await v95PaaOrig(t);if(t==='logout'){s.v95ShowLogin=false;try{v95Lock()}catch{}s.v95Unlocked=false;v95Key=null;v95Error='';if(confirm('已登出。要一併清除這支手機上的筆記與待辦嗎？\n（共用手機建議清除；自己的手機可選取消保留）')){try{localStorage.removeItem(STORE)}catch{}s.tasks=[];s.notes=[]}render()}};
@@ -101,7 +112,7 @@ function v95GateBase(){
  if(!s.authOnline||!s.auth.authenticated)
   return '<div class="v95-protect"><section class="v95-card"><h1>先登入個人帳號</h1><p>請用電子郵件驗證碼登入，不需要設定密碼。</p>'+accountArea()+'<button type="button" class="v95-secondary" data-action="hideLogin">返回</button></section></div>';
  if(!v95ServerVerified)
-  return '<div class="v95-protect"><section class="v95-card"><h1>成人區二次驗證</h1><p>先寄送六位數驗證碼到已登入的信箱，再使用這台裝置的家長密碼。</p>'+(v95Error?'<div class="v95-error" role="alert">'+html(v95Error)+'</div>':'')+'<button type="button" data-action="v95SendCode">寄送六位數驗證碼</button>'+(v95CodeSent?'<form data-form="v95CheckCode"><label for="v95code">信箱驗證碼</label><input id="v95code" name="parentCode" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="one-time-code" required><button type="submit">確認驗證碼</button></form>':'')+'</section></div>';
+  return '<div class="v95-protect"><section class="v95-card"><h1>個人區二次驗證</h1><p>先寄送六位數驗證碼到已登入的信箱，再使用這台裝置的家長密碼。</p>'+(v95Error?'<div class="v95-error" role="alert">'+html(v95Error)+'</div>':'')+'<button type="button" data-action="v95SendCode">寄送六位數驗證碼</button>'+(v95CodeSent?'<form data-form="v95CheckCode"><label for="v95code">信箱驗證碼</label><input id="v95code" name="parentCode" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="one-time-code" required><button type="submit">確認驗證碼</button></form>':'')+'</section></div>';
  const setup=!v95HasVault();
  const blocked=(()=>{try{return JSON.parse(localStorage.getItem(V95_FAIL)||'{}').until>Date.now()}catch{return false}})();
  return `<div class="v95-protect"><section class="v95-card"><h1>🔐 ${setup?'設定家長安全鎖':'家長解鎖'}</h1><p>${setup?'首次進入成人私人區，請先以電子郵件驗證登入，再設定此裝置的家長密碼。會員登入和家長鎖是兩個不同步驟。':'進入成人私人空間前，需要家長密碼。即使已登入會員，也必須先解鎖。'}</p><p>安全鎖保護這台裝置上的本機私人資料，但尚未完成原生裝置驗證或伺服器權限驗證。</p>${v95Error?`<div class="v95-error" role="alert">${html(v95Error)}</div>`:''}${setup&&!s.auth.authenticated?accountArea():''}<form data-form="${setup?'v95Enroll':'v95Unlock'}"><label for="v95pw">家長密碼</label><input id="v95pw" name="password" type="password" autocomplete="off" minlength="8" maxlength="64" required ${blocked?'disabled':''}>${setup?'<label for="v95confirm">再輸入一次密碼</label><input id="v95confirm" name="confirmation" type="password" autocomplete="off" minlength="8" maxlength="64" required>':''}<button type="submit" ${blocked?'disabled':''}>${setup?'啟用家長安全鎖':'解鎖成人區'}</button></form>${setup?'<small>建議使用至少 8 字元且同時包含英文和數字的獨立密碼。設定後會加密此裝置原有待辦和筆記，不會修改雲端登入資料。忘記密碼無法直接復原，請安全保存備份。</small>':'<small>連續輸入錯誤 5 次會暫停 1 分鐘。這不是完整的防破解措施；正式 App 仍需原生安全儲存與 API 權限驗證。</small>'}</section></div>`;
