@@ -10,6 +10,7 @@ import {
   AI_COLORS, AI_PURPOSES, AI_VERSIONS_KEPT, ACTIVE_DECLARATION, cleanAiName, KID_COOKIE, childTokenHash, deny, entryCodeHash, housekeeping, limit, now,
   pepperFingerprint, randomHex, readJson, respond, sameOrigin
 } from './v95_family_shared.js';
+import { childAiDecision } from './child_ai_gate.js';
 
 const ready = env => !!(env.DB && typeof env.DB.prepare === 'function' &&
   env.OTP_PEPPER && env.SESSION_PEPPER);
@@ -24,6 +25,16 @@ function readToken(req) {
 }
 
 /** Returns the live child session, or null. Revoked child / withdrawn declaration => null. */
+// Child AI: allowed only when the parent has it ON for this child, MiNi N. global AI is ON, and the safety
+// checks pass (child_ai_gate.js). Today the global switch is locked OFF, so this always refuses, never calls
+// a model and never costs anything. Turning the parent's setting OFF stops new requests on the next call.
+async function chat(req, env) {
+  const s = await childSession(req, env);
+  const d = s ? await childAiDecision(env, s.child_id) : { allowed: false };
+  if (!d.allowed) return deny(403, 'child_ai_disabled', '學習助理 AI 尚未開放。');
+  return deny(501, 'ai_not_implemented', '學習助理 AI 尚未開放。');   // unreachable until the model path is built and approved
+}
+
 export async function childSession(req, env) {
   const token = readToken(req);
   if (!token || !ready(env)) return null;
@@ -155,8 +166,7 @@ export default {
         if (path === '/api/kids/studio/save' && req.method === 'POST') return await studioSave(req, env);
         if (path === '/api/kids/enter' && req.method === 'POST') return await enter(req, env);
         if (path === '/api/kids/logout' && req.method === 'POST') return await logout(req, env);
-        if (path === '/api/kids/chat')
-          return deny(403, 'child_ai_disabled', '學習助理 AI 尚未開放。');
+        if (path === '/api/kids/chat') return await chat(req, env);
         // No adult API of any kind exists on this origin.
         return deny(404, 'unknown_endpoint', '沒有這個 API。');
       }

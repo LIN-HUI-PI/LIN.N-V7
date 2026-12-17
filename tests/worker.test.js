@@ -41,6 +41,7 @@ class MemoryD1 {
             return user?{id:user.id,email:user.email,token_hash:tokenHash,expires_at:sess.expires}:null;
           }
           if(sql.includes('FROM guardian_declarations WHERE'))return db.guardian.get(args[0])||null;
+          if(sql.includes('FROM ai_config WHERE'))return null;
           if(sql.includes('FROM subscription_entitlements WHERE'))return db.entitlements.get(args[0])||null;
           if(sql.includes('SELECT used FROM daily_ai_usage')) {
             const [userId,day]=args;return {used:db.usage.get(userId+day)||0};
