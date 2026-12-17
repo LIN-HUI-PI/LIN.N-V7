@@ -7,12 +7,12 @@ const home = readFileSync('site-public/index.html', 'utf8');
 test('Home page says plainly what NELUUN is, for people and for search engines', () => {
   const title = home.match(/<title>([^<]+)<\/title>/)[1];
   assert.match(title, /NELUUN/);
-  assert.match(title, /個人助理/);
-  assert.match(title, /學習助理/);
+  assert.match(title, /MiNi N\./);
+  assert.match(title, /個人工作與生產力/);
   const desc = home.match(/<meta name="description" content="([^"]+)"/)[1];
   assert.ok(desc.length >= 50 && desc.length <= 160, 'description length ' + desc.length);
-  assert.match(desc, /個人助理/);
-  assert.match(desc, /學習助理/);
+  assert.match(desc, /NELUUN/);
+  assert.match(desc, /MiNi N\./);
   assert.match(home, /<link rel="canonical" href="https:\/\/neluun\.app\/">/);
   for (const p of ['og:title', 'og:description', 'og:url', 'og:type', 'og:site_name'])
     assert.ok(home.includes(`property="${p}"`), p);
@@ -44,4 +44,20 @@ test('robots.txt and sitemap.xml list the public pages', () => {
     assert.ok(sitemap.includes(`<loc>https://neluun.app${p}</loc>`), p);
     if (p !== '/') assert.ok(existsSync('site-public' + p), p);
   }
+});
+
+test('Public home: the NELUUN card shows the black-cat cutout, the old crescent is gone',()=>{
+ const h=readFileSync('site-public/index.html','utf8');
+ assert.match(h,/class="card pa"[^>]*><img src="\/img\/blackcat\.webp"/);
+ assert.ok(!h.includes('crescent')&&!h.includes('.card.pa::before'));
+ assert.ok(existsSync('site-public/img/blackcat.webp')&&!existsSync('site-public/img/crescent.webp'));
+});
+
+test('Entry buttons: kids login has a parent-management button; parent page has an open-kids button; titles are embossed in one colour',()=>{
+ const kids=readFileSync('kids-public/index.html','utf8'), fam=readFileSync('public/family.html','utf8'), h=readFileSync('site-public/index.html','utf8');
+ assert.match(kids,/id="parentBtn" class="btn" href="https:\/\/app\.neluun\.app\/family\.html"/);
+ assert.match(fam,/id="kidsOpen" class="btn" href="https:\/\/kids\.neluun\.app"/);
+ assert.ok(!/kidsOpen[^\n]*code=|kids\.neluun\.app\/?\?/.test(fam),'no code in a URL');
+ assert.ok(!h.includes('var(--cherry);font-size:26px'),'MiNi N. title no longer red');
+ assert.match(h,/\.card\.pa b\+b,\.card\.kids b\+b\{text-shadow:/);
 });

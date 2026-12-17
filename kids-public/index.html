@@ -27,6 +27,8 @@ input:focus{outline:3px solid var(--cherry)}
 button{font:inherit;font-weight:750;letter-spacing:.12em;width:100%;border:0;border-radius:20px;padding:16px;margin-top:20px;background:var(--bg);color:var(--ink);cursor:pointer;box-shadow:7px 7px 14px var(--lo),-7px -7px 14px var(--hi)}
 button:active{box-shadow:inset 5px 5px 10px var(--lo),inset -5px -5px 10px var(--hi)}
 button:disabled{opacity:.6}
+a.btn{display:block;text-align:center;text-decoration:none;font-weight:750;letter-spacing:.12em;border-radius:20px;padding:16px;margin-top:14px;background:var(--bg);color:var(--ink);box-shadow:7px 7px 14px var(--lo),-7px -7px 14px var(--hi)}
+a.btn:active{box-shadow:inset 5px 5px 10px var(--lo),inset -5px -5px 10px var(--hi)}
 .err{background:#fde7e7;border:1px solid #e4a3a3;color:#7a1f1f;border-radius:14px;padding:12px 14px;margin-top:14px}
 .hidden{display:none!important}
 .hi{font-size:56px;text-align:center}
@@ -36,6 +38,7 @@ button:disabled{opacity:.6}
 <div class="title"><b>MiNi N.</b><span>NELUUN Learning Assistant</span></div>
 <p class="sub">學習助理 · 孩子的學習空間</p>
 <section id="enter" class="card">
+  <a id="parentBtn" class="btn" href="https://app.neluun.app/family.html" style="margin:0 0 22px">👤 家長管理（家長登入）</a>
   <p>請爸爸媽媽陪在你身邊，向爸爸媽媽拿 <b>8 位數代碼</b>，輸入在這裡。</p>
   <label for="code" class="muted">8 位數代碼</label>
   <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="9" placeholder="0000 0000" aria-describedby="msg">
