@@ -52,3 +52,12 @@ test('Public home: the NELUUN card shows the black-cat cutout, the old crescent 
  assert.ok(!h.includes('crescent')&&!h.includes('.card.pa::before'));
  assert.ok(existsSync('site-public/img/blackcat.webp')&&!existsSync('site-public/img/crescent.webp'));
 });
+
+test('Entry buttons: kids login has a parent-management button; parent page has an open-kids button; titles are embossed in one colour',()=>{
+ const kids=readFileSync('kids-public/index.html','utf8'), fam=readFileSync('public/family.html','utf8'), h=readFileSync('site-public/index.html','utf8');
+ assert.match(kids,/id="parentBtn" class="btn" href="https:\/\/app\.neluun\.app\/family\.html"/);
+ assert.match(fam,/id="kidsOpen" class="btn" href="https:\/\/kids\.neluun\.app"/);
+ assert.ok(!/kidsOpen[^\n]*code=|kids\.neluun\.app\/?\?/.test(fam),'no code in a URL');
+ assert.ok(!h.includes('var(--cherry);font-size:26px'),'MiNi N. title no longer red');
+ assert.match(h,/\.card\.pa b\+b,\.card\.kids b\+b\{text-shadow:/);
+});

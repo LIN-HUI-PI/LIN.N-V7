@@ -2,7 +2,7 @@
 // Caches ONLY the public entry shell. The learning page (/learn, /learn.html) is gated by a
 // parent-approved, time-limited session, so it is never cached or answered offline.
 // /api/* is never touched. Everything not on the allowlist goes straight to the network.
-const CACHE = 'neluun-kids-shell-20261217b';
+const CACHE = 'neluun-kids-shell-20261217c';
 const SHELL = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 const ALLOW = new Set(['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png']);
 

@@ -27,6 +27,8 @@ input:focus{outline:3px solid var(--cherry)}
 button{font:inherit;font-weight:750;letter-spacing:.12em;width:100%;border:0;border-radius:20px;padding:16px;margin-top:20px;background:var(--bg);color:var(--ink);cursor:pointer;box-shadow:7px 7px 14px var(--lo),-7px -7px 14px var(--hi)}
 button:active{box-shadow:inset 5px 5px 10px var(--lo),inset -5px -5px 10px var(--hi)}
 button:disabled{opacity:.6}
+a.btn{display:block;text-align:center;text-decoration:none;font-weight:750;letter-spacing:.12em;border-radius:20px;padding:16px;margin-top:14px;background:var(--bg);color:var(--ink);box-shadow:7px 7px 14px var(--lo),-7px -7px 14px var(--hi)}
+a.btn:active{box-shadow:inset 5px 5px 10px var(--lo),inset -5px -5px 10px var(--hi)}
 .err{background:#fde7e7;border:1px solid #e4a3a3;color:#7a1f1f;border-radius:14px;padding:12px 14px;margin-top:14px}
 .hidden{display:none!important}
 .hi{font-size:56px;text-align:center}
@@ -43,6 +45,7 @@ button:disabled{opacity:.6}
   <button id="go" type="button">進入學習空間</button>
   <p class="muted">代碼只能用一次，10 分鐘內有效。這裡不會要你輸入姓名或信箱。</p>
   <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+  <a id="parentBtn" class="btn" href="https://app.neluun.app/family.html">家長管理（家長登入）</a>
   <p class="muted"><a href="https://neluun.app">← 返回 NELUUN 首頁</a></p>
   <p class="muted" style="font-size:13px;margin:0"><b>給家長：</b>我們如何處理資料，請見<a href="https://neluun.app/kids-privacy.html" target="_blank" rel="noopener">兒童隱私說明</a>。</p>
   <p class="muted" style="font-size:13px;margin:0"><b>給家長：</b>還沒有代碼？請登入 NELUUN 個人助理，在「家長管理」按「開始陪同」產生。<a href="https://app.neluun.app/family.html" target="_blank" rel="noopener">前往家長管理</a></p>

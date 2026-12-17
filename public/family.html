@@ -50,6 +50,8 @@ input,select{background:#f3f4f6;border:0;color:#3b3d45;box-shadow:inset 5px 5px 
 .child{border-top-color:#d3d6dc}.badge,.chk b{color:#2f7a4b}.chk b.bad{color:#b53a3a}
 details.panel>summary::after{color:#80838d}
 button.link,a{color:#3b3d45;background:none;box-shadow:none}
+a.btn{display:block;text-align:center;text-decoration:none;font-weight:750;letter-spacing:.08em;padding:15px;margin:12px 0;border-radius:14px;background:#f3f4f6;box-shadow:6px 6px 12px var(--lo),-6px -6px 12px var(--hi)}
+a.btn:active{box-shadow:inset 4px 4px 8px var(--lo),inset -4px -4px 8px var(--hi)}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #e54457}
 </style></head>
 <body><main class="wrap">
@@ -119,6 +121,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     <details class="panel">
       <summary>孩子入口網址</summary>
       <p id="kidsUrl" style="word-break:break-all"></p>
+      <a id="kidsOpen" class="btn" href="https://kids.neluun.app" target="_blank" rel="noopener">開啟孩子學習區</a>
       <p class="note">把這個網址放在孩子的裝置上。孩子要輸入你產生的 8 位數代碼才能進入。</p>
     </details>
   </div>
@@ -219,6 +222,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
       var d=await api('/api/family/children');
       show('declBox',!d.declaration);show('kidsBox',d.declaration);
       $('kidsUrl').textContent=kidsUrl();
+      if(kidsUrl().indexOf('http')===0)$('kidsOpen').href=kidsUrl();else $('kidsOpen').classList.add('hidden');
       render(d.children||[]);
       auditPaint();
       $('addBox').open=(d.children||[]).length===0;
