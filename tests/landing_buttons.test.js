@@ -33,3 +33,13 @@ test('Back paths exist: brand at top right goes home on login/step-up/child page
   assert.ok(k.includes('<a href="https://neluun.app" aria-label="回到 NELUUN 首頁">NELUUN</a>'));
   assert.ok(k.includes('← 返回 NELUUN 首頁'));
 });
+
+test('Every screen carries the light embossed theme (no dark-gold background left)', () => {
+  const app = readFileSync('public/index.html', 'utf8');
+  assert.ok(app.includes('NELUUN emboss theme') && app.includes('.adult-app,.child-app{background:var(--n-bg)'));
+  assert.ok(app.includes("MiNi N. <small>孩子的學習空間</small>") && app.includes('NELUUN <small>AI 智能工作空間</small>'));
+  assert.ok(!app.includes('NELUUN <small>個人助理</small>'));
+  for (const f of ['public/family.html', 'kids-public/learn.html', 'kids-public/studio.html']) assert.ok(readFileSync(f, 'utf8').includes('emboss theme'), f);
+  const css = readFileSync('site-public/site.css', 'utf8');
+  assert.ok(css.includes('--bg:#f3f4f6') && !css.includes('#100e0c'));
+});

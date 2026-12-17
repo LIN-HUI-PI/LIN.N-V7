@@ -1,4 +1,4 @@
-:root{--bg:#100e0c;--card:#221c16;--line:#9b7b4b;--text:#ead4b1;--muted:#c9b697;--gold:#ebc891;--ink:#21180f}
+:root{--bg:#f3f4f6;--card:#f3f4f6;--line:#d3d6dc;--text:#3b3d45;--muted:#80838d;--gold:#3b3d45;--ink:#3b3d45;--lo:#d3d6dc;--hi:#ffffff;--cherry:#e54457}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:17px/1.75 -apple-system,BlinkMacSystemFont,"Noto Sans TC","PingFang TC",sans-serif}
 main{max-width:720px;margin:0 auto;padding:28px 20px 60px}
@@ -17,3 +17,10 @@ footer a{margin:0 8px}
 table{width:100%;border-collapse:collapse;margin:12px 0;font-size:15px}
 th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top;color:var(--muted)}
 th{color:var(--gold);font-weight:600}
+
+/* emboss theme */
+.card{border:0;box-shadow:9px 9px 18px var(--lo),-9px -9px 18px var(--hi)}
+.card .go{background:var(--bg);color:var(--ink);box-shadow:5px 5px 10px var(--lo),-5px -5px 10px var(--hi)}
+.note{border:0;box-shadow:inset 5px 5px 10px var(--lo),inset -5px -5px 10px var(--hi)}
+table{border-radius:14px;overflow:hidden}
+a:focus-visible{outline:3px solid var(--cherry)}
