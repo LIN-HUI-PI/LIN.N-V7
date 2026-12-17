@@ -4,7 +4,7 @@ Status at 2026-12-15 (read-only check of the Cloudflare account):
 
 | Item | State |
 |---|---|
-| Production D1 `neluun-prod` | exists, migrations 0001-0006 applied (all 17 tables present) |
+| Production D1 `neluun-prod` | exists, migrations 0001-0006 applied (all 17 tables present). 0007 (V9.6 AI operations, 4 new tables) and 0008 (parent "allow child AI" setting, its history, the child-AI technical log and answer reports: 4 new tables) are NOT applied yet; apply both before any V9.6 deploy. The parent page degrades safely if 0008 is missing. |
 | Git branch `production` | exists; behind `neluun-v9-5-safety` by 9 commits, 1 commit ahead (trigger commit of the adult conversation) |
 | Worker `neluun-adult` (production adult) | exists |
 | Worker `neluun-kids` (production child) | NOT created yet |

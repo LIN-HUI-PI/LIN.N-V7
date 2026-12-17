@@ -50,7 +50,7 @@ test('Every table in the retention doc exists in a migration, and every child-da
   const created = new Set([...sql.matchAll(/CREATE TABLE IF NOT EXISTS (\w+)/g)].map(m => m[1]));
   const serverPart = doc.split('## Stored on the child device')[0];
   const documented = [...serverPart.matchAll(/\| `(\w+)` \|/g)].map(m => m[1]);
-  assert.deepEqual(new Set(documented), new Set(['children', 'child_entry_codes', 'child_sessions', 'child_ai', 'child_ai_versions', 'guardian_audit', 'rate_limits']));
+  assert.deepEqual(new Set(documented), new Set(['children', 'child_entry_codes', 'child_sessions', 'child_ai', 'child_ai_versions', 'child_ai_allow', 'child_ai_allow_events', 'child_ai_log', 'ai_answer_reports', 'guardian_audit', 'rate_limits']));
   for (const t of documented) assert.ok(created.has(t), t);
   for (const t of ['children', 'child_entry_codes', 'child_sessions', 'guardian_audit']) assert.ok(created.has(t));
 });
@@ -66,12 +66,23 @@ test('Audit table stores no personal columns, as the page states', () => {
 test('Every audited action in the code is labelled in the parent page, the policy and the retention doc', () => {
   const src = ['src/v95_family_api.js', 'src/v95_parent_api.js'].map(f => readFileSync(f, 'utf8')).join('\n');
   const actions = [...new Set([...src.matchAll(/audit\(env,\s*[\w.]+,\s*'(\w+)'/g)].map(m => m[1]))].sort();
-  assert.deepEqual(actions, ['child_ai_clear', 'child_create', 'child_remove', 'companion_end', 'companion_start', 'guardian_declare', 'guardian_withdraw', 'totp_remove']);
+  assert.deepEqual(actions, ['ai_report', 'child_ai_allow_off', 'child_ai_allow_on', 'child_ai_clear', 'child_create', 'child_remove', 'companion_end', 'companion_start', 'guardian_declare', 'guardian_withdraw', 'totp_remove']);
   const family = readFileSync('public/family.html', 'utf8');
   for (const a of actions) {
     assert.ok(family.includes(a + ':'), 'family.html label ' + a);
     assert.ok(doc.includes(a), 'doc ' + a);
   }
-  for (const phrase of ['聲明與撤回監護聲明', '移除驗證器', '新增孩子', '刪除孩子', '清除孩子的創作', '開始陪同', '結束陪同']) assert.ok(text.includes(phrase), phrase);
+  for (const phrase of ['聲明與撤回監護聲明', '移除驗證器', '新增孩子', '刪除孩子', '開啟與關閉 AI 允許', '回報 AI 回答', '清除孩子的創作', '開始陪同', '結束陪同']) assert.ok(text.includes(phrase), phrase);
   assert.ok(family.includes('AUDIT_NO_CHILD'), 'account-level actions are not shown as deleted children');
+});
+
+test('Data-flow section matches the code today: no AI question path, nothing promised as live', async () => {
+  assert.match(text, /資料流向一覽/);
+  assert.match(text, /外部 AI 公司.{0,6}不會收到孩子的任何資料/);
+  assert.match(text, /日後（尚未開放）/);
+  assert.ok(!/已取得家長同意|已通過.{0,6}審查|已完成.{0,6}審查/.test(text), 'no claim that unfinished safeguards are done');
+  const api = readFileSync('src/v95_kids_api.js', 'utf8');
+  assert.match(api, /async function chat[\s\S]{0,400}childAiDecision[\s\S]{0,300}child_ai_disabled/);   // the child chat path asks the gate and is closed
+  assert.ok(!/callModel|ai_gateway|api\.openai|api\.anthropic|googleapis|fetch\(\s*['"`]https?:/.test(api), 'kids API never calls an outside service');
+  assert.equal([...api.matchAll(/\bfetch\(/g)].length, 1 + 1);   // the Worker's own handler and the static-asset lookup only
 });

@@ -9,17 +9,23 @@ import {
   AVATARS, CODE_TTL, MAX_CHILDREN, cleanMinutes, cleanNickname,
   deny, entryCodeHash, housekeeping, limit, now, randomDigits, readJson, respond
 } from './v95_family_shared.js';
+import { AI_ALLOW_VERSION, SAFETY_POLICY_VERSION } from './child_ai_gate.js';
 
 export const FAMILY_ROUTES = {
   '/api/family/children': 'GET',
   '/api/family/children/create': 'POST',
   '/api/family/children/remove': 'POST',
   '/api/family/children/ai-clear': 'POST',
+  '/api/family/children/ai-allow': 'POST',
+  '/api/family/ai-log': 'GET',
+  '/api/family/ai-reports': 'GET',
+  '/api/family/ai-reports/create': 'POST',
   '/api/family/companion/start': 'POST',
   '/api/family/companion/end': 'POST',
   '/api/family/audit': 'GET'
 };
 
+export { AI_ALLOW_VERSION };
 export const AUDIT_RETENTION = 180 * 86400; // seconds
 const AUDIT_LIST_MAX = 30;
 
@@ -78,18 +84,28 @@ export async function revokeChildAccess(env, { childId = null, guardianId = null
 
 async function listChildren(env, user) {
   const t = now();
-  const rows = await env.DB.prepare(
-    'SELECT c.id,c.nickname,c.avatar,' +
-    '(SELECT MAX(s.expires_at) FROM child_sessions s WHERE s.child_id=c.id AND s.expires_at>?) AS active_until ' +
-    'FROM children c WHERE c.guardian_user_id=? AND c.revoked_at IS NULL ORDER BY c.created_at'
-  ).bind(t, user.id).all();
+  const base = 'SELECT c.id,c.nickname,c.avatar,' +
+    '(SELECT MAX(s.expires_at) FROM child_sessions s WHERE s.child_id=c.id AND s.expires_at>?) AS active_until';
+  const tail = ' FROM children c WHERE c.guardian_user_id=? AND c.revoked_at IS NULL ORDER BY c.created_at';
+  let rows;
+  try {
+    rows = await env.DB.prepare(base + ',(SELECT k.allowed FROM child_ai_allow k WHERE k.child_id=c.id AND k.version=?) AS ai_allowed' +
+      ',(SELECT 1 FROM child_ai_allow k WHERE k.child_id=c.id AND k.version=?) AS ai_confirmed' + tail)
+      .bind(t, AI_ALLOW_VERSION, AI_ALLOW_VERSION, user.id).all();
+  } catch {   // migration 0008 not applied yet: the page keeps working and the setting shows as OFF
+    rows = await env.DB.prepare(base + tail).bind(t, user.id).all();
+  }
   return respond({
     ok: true,
+    aiAvailable: false,            // MiNi N. AI is globally OFF; this page only records the parent's setting
+    aiAllowVersion: AI_ALLOW_VERSION,
     declaration: await hasDeclaration(env, user.id),
     maxChildren: MAX_CHILDREN,
     children: (rows.results || []).map(r => ({
       id: r.id, nickname: r.nickname, avatar: r.avatar,
-      activeFor: r.active_until ? Math.max(0, r.active_until - t) : 0
+      activeFor: r.active_until ? Math.max(0, r.active_until - t) : 0,
+      aiAllowed: r.ai_allowed === 1,
+      aiConfirmed: r.ai_confirmed === 1        // has seen the current explanation; false = show it before turning ON
     }))
   });
 }
@@ -122,6 +138,8 @@ async function removeChild(req, env, user) {
   if (!child) return deny(404, 'child_not_found', '找不到這個孩子檔案。');
   // Real purge: sessions and codes, then the profile row itself (nickname and avatar included).
   await revokeChildAccess(env, { childId: child.id });
+  for (const tb of ['ai_answer_reports', 'child_ai_log', 'child_ai_allow_events', 'child_ai_allow'])
+    try { await env.DB.prepare(`DELETE FROM ${tb} WHERE child_id=?`).bind(child.id).run(); } catch { /* table not migrated yet */ }
   await env.DB.prepare('DELETE FROM children WHERE id=? AND guardian_user_id=?')
     .bind(child.id, user.id).run();
   await audit(env, user.id, 'child_remove', child.id);
@@ -136,6 +154,98 @@ async function clearChildAi(req, env, user) {
   await env.DB.prepare('DELETE FROM child_ai WHERE child_id=?').bind(child.id).run();
   await audit(env, user.id, 'child_ai_clear', child.id);
   return respond({ ok: true });
+}
+
+// The parent's "allow my child to use AI" switch. Turning it ON needs the explanation to have been confirmed once
+// (for the current wording version); after that it is a plain ON/OFF. OFF is honoured on the very next request,
+// because the gate reads this row every time. It never changes the child's non-AI features, and it never opens
+// MiNi N. AI by itself (the global switch and the safety checks are separate).
+// Append-only history: guardian, child, state, time, explanation version and safety policy version.
+async function allowEvent(env, userId, childId, allowed, t) {
+  await env.DB.prepare('INSERT INTO child_ai_allow_events(guardian_user_id,child_id,allowed,explanation_version,safety_policy_version,created_at) VALUES(?,?,?,?,?,?)')
+    .bind(userId, childId, allowed, AI_ALLOW_VERSION, SAFETY_POLICY_VERSION, t).run();
+}
+
+async function setAiAllow(req, env, user) {
+  const body = await readJson(req);
+  const child = body && await ownChild(env, user.id, body.childId);
+  if (!child) return deny(404, 'child_not_found', '找不到這個孩子檔案。');
+  if (typeof body.allow !== 'boolean') return deny(400, 'bad_request', '資料格式不正確。');
+  if (!await limit(env, 'aiallow:' + user.id, 30, 3600)) return deny(429, 'try_later', '操作次數過多，請稍後再試。');
+  const t = now();
+  try {
+    if (!body.allow) {
+      await env.DB.prepare('UPDATE child_ai_allow SET allowed=0,updated_at=?,safety_policy_version=? WHERE child_id=? AND guardian_user_id=?')
+        .bind(t, SAFETY_POLICY_VERSION, child.id, user.id).run();
+      await allowEvent(env, user.id, child.id, 0, t);
+      await audit(env, user.id, 'child_ai_allow_off', child.id);
+      return respond({ ok: true, aiAllowed: false, aiAvailable: false });
+    }
+    if (!await hasDeclaration(env, user.id))
+      return deny(403, 'declaration_required', '請先勾選監護人聲明。');
+    const seen = await env.DB.prepare('SELECT version FROM child_ai_allow WHERE child_id=?').bind(child.id).first();
+    const confirmedBefore = !!seen && seen.version === AI_ALLOW_VERSION;
+    if (!confirmedBefore && !(body.version === AI_ALLOW_VERSION && body.confirmed === true))
+      return deny(400, 'explanation_required', '請先閱讀並確認說明。');
+    await env.DB.prepare(
+      'INSERT INTO child_ai_allow(child_id,guardian_user_id,version,safety_policy_version,allowed,confirmed_at,updated_at) VALUES(?,?,?,?,1,?,?) ' +
+      'ON CONFLICT(child_id) DO UPDATE SET version=?,safety_policy_version=?,allowed=1,updated_at=?,' +
+      'confirmed_at=CASE WHEN child_ai_allow.version=? THEN child_ai_allow.confirmed_at ELSE excluded.confirmed_at END'
+    ).bind(child.id, user.id, AI_ALLOW_VERSION, SAFETY_POLICY_VERSION, t, t,
+      AI_ALLOW_VERSION, SAFETY_POLICY_VERSION, t, AI_ALLOW_VERSION).run();
+    await allowEvent(env, user.id, child.id, 1, t);
+    await audit(env, user.id, 'child_ai_allow_on', child.id);
+    return respond({ ok: true, aiAllowed: true, aiAvailable: false });
+  } catch { return deny(503, 'ai_allow_unavailable', 'AI 允許設定尚未啟用。'); }
+}
+
+// What the parent may see of a child's AI technical record: time, model, checks, outcome. Never any text.
+async function listAiLog(req, env, user) {
+  const childId = new URL(req.url).searchParams.get('childId');
+  const child = await ownChild(env, user.id, childId);
+  if (!child) return deny(404, 'child_not_found', '找不到這個孩子檔案。');
+  try {
+    const rows = await env.DB.prepare('SELECT id,provider,model,input_check,output_check,outcome,created_at FROM child_ai_log WHERE child_id=? ORDER BY id DESC LIMIT 20')
+      .bind(child.id).all();
+    return respond({ ok: true, entries: (rows.results || []).map(r => ({ id: r.id, provider: r.provider, model: r.model,
+      inputCheck: r.input_check, outputCheck: r.output_check, outcome: r.outcome, at: r.created_at })) });
+  } catch { return respond({ ok: true, entries: [] }); }
+}
+
+export const REPORT_CATEGORIES = ['inaccurate', 'inappropriate', 'unsafe', 'privacy', 'other'];
+const REPORT_NOTE_MAX = 300, REPORT_LIST_MAX = 30;
+
+async function createAiReport(req, env, user) {
+  const body = await readJson(req, 2048);
+  const child = body && await ownChild(env, user.id, body.childId);
+  if (!child) return deny(404, 'child_not_found', '找不到這個孩子檔案。');
+  if (!REPORT_CATEGORIES.includes(body.category)) return deny(400, 'invalid_category', '請選擇回報的類型。');
+  const note = typeof body.note === 'string' ? body.note.trim() : '';
+  if (note.length > REPORT_NOTE_MAX) return deny(400, 'note_too_long', `說明請在 ${REPORT_NOTE_MAX} 字以內。`);
+  if (!await limit(env, 'aireport:' + user.id, 10, 3600)) return deny(429, 'try_later', '回報次數過多，請稍後再試。');
+  let logId = null;
+  try {
+    if (body.logId != null) {
+      const row = await env.DB.prepare('SELECT id FROM child_ai_log WHERE id=? AND child_id=?').bind(Number(body.logId) | 0, child.id).first();
+      if (!row) return deny(404, 'log_not_found', '找不到這筆 AI 使用紀錄。');
+      logId = row.id;
+    }
+    const t = now();
+    const r = await env.DB.prepare(
+      'INSERT INTO ai_answer_reports(guardian_user_id,child_id,log_id,category,note,status,created_at,updated_at) VALUES(?,?,?,?,?,\'open\',?,?) RETURNING id'
+    ).bind(user.id, child.id, logId, body.category, note, t, t).first();
+    await audit(env, user.id, 'ai_report', child.id);
+    return respond({ ok: true, reportId: r.id });
+  } catch { return deny(503, 'reports_unavailable', 'AI 回答回報尚未啟用。'); }
+}
+
+async function listAiReports(env, user) {
+  try {
+    const rows = await env.DB.prepare('SELECT r.id,r.category,r.status,r.created_at,r.log_id,c.nickname FROM ai_answer_reports r ' +
+      'LEFT JOIN children c ON c.id=r.child_id WHERE r.guardian_user_id=? ORDER BY r.id DESC LIMIT ?').bind(user.id, REPORT_LIST_MAX).all();
+    return respond({ ok: true, reports: (rows.results || []).map(r => ({ id: r.id, category: r.category, status: r.status, at: r.created_at,
+      logId: r.log_id, child: r.nickname ?? null })) });
+  } catch { return respond({ ok: true, reports: [] }); }
 }
 
 async function startCompanion(req, env, user) {
@@ -189,6 +299,10 @@ export async function handleFamily(req, env, user, pathname) {
   if (pathname === '/api/family/children/create') return createChild(req, env, user);
   if (pathname === '/api/family/children/remove') return removeChild(req, env, user);
   if (pathname === '/api/family/children/ai-clear') return clearChildAi(req, env, user);
+  if (pathname === '/api/family/children/ai-allow') return setAiAllow(req, env, user);
+  if (pathname === '/api/family/ai-log') return listAiLog(req, env, user);
+  if (pathname === '/api/family/ai-reports') return listAiReports(env, user);
+  if (pathname === '/api/family/ai-reports/create') return createAiReport(req, env, user);
   if (pathname === '/api/family/companion/start') return startCompanion(req, env, user);
   if (pathname === '/api/family/companion/end') return endCompanion(req, env, user);
   return deny(404, 'unknown_endpoint', '找不到 API。');

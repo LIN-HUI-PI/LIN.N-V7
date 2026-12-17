@@ -28,7 +28,7 @@ test('Child origin derivation in family.html still matches the doc decision A', 
 
 test('Doc migration range equals the migrations folder', () => {
   const nums = readdirSync('migrations').filter(f => f.endsWith('.sql')).map(f => f.slice(0, 4)).sort();
-  assert.equal(`${nums[0]}-${nums[nums.length - 1]}`, '0001-0006');
-  assert.ok(doc.includes('0001-0006'));
-  assert.equal(nums.length, 6);
+  assert.equal(`${nums[0]}-${nums[nums.length - 1]}`, '0001-0008');
+  assert.ok(doc.includes('0001-0006') && doc.includes('0007') && doc.includes('0008'));
+  assert.equal(nums.length, 8);
 });
