@@ -13,6 +13,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 -apple-system,BlinkMacSystemFont,'Noto Sans TC',sans-serif}
 main{max-width:520px;min-height:100dvh;margin:auto;padding:max(26px,env(safe-area-inset-top)) 0 40px;position:relative}
+.brand a{color:inherit;text-decoration:none}
 .brand{text-align:right;padding:0 24px;font:600 12px Georgia,serif;letter-spacing:.32em;color:var(--muted)}
 .title{margin:44px 0 8px;width:min(70%,300px);height:104px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:0 104px 104px 0;background:var(--bg);box-shadow:9px 9px 18px var(--lo),-9px -9px 18px var(--hi)}
 .title b{font:700 22px Georgia,serif;letter-spacing:.14em;color:var(--ink)}
@@ -31,7 +32,7 @@ button:disabled{opacity:.6}
 .hi{font-size:56px;text-align:center}
 </style></head>
 <body><main>
-<div class="brand">NELUUN</div>
+<div class="brand"><a href="https://neluun.app" aria-label="回到 NELUUN 首頁">NELUUN</a></div>
 <div class="title"><b>MiNi N.</b><span>NELUUN Learning Assistant</span></div>
 <p class="sub">學習助理 · 孩子的學習空間</p>
 <section id="enter" class="card">
@@ -42,6 +43,7 @@ button:disabled{opacity:.6}
   <button id="go" type="button">進入學習空間</button>
   <p class="muted">代碼只能用一次，10 分鐘內有效。這裡不會要你輸入姓名或信箱。</p>
   <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+  <p class="muted"><a href="https://neluun.app">← 返回 NELUUN 首頁</a></p>
   <p class="muted" style="font-size:13px;margin:0"><b>給家長：</b>我們如何處理資料，請見<a href="https://neluun.app/kids-privacy.html" target="_blank" rel="noopener">兒童隱私說明</a>。</p>
   <p class="muted" style="font-size:13px;margin:0"><b>給家長：</b>還沒有代碼？請登入 NELUUN 個人助理，在「家長管理」按「開始陪同」產生。<a href="https://app.neluun.app/family.html" target="_blank" rel="noopener">前往家長管理</a></p>
 </section>
