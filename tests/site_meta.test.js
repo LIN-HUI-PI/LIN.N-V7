@@ -45,3 +45,10 @@ test('robots.txt and sitemap.xml list the public pages', () => {
     if (p !== '/') assert.ok(existsSync('site-public' + p), p);
   }
 });
+
+test('Public home: the NELUUN card shows the black-cat cutout, the old crescent is gone',()=>{
+ const h=readFileSync('site-public/index.html','utf8');
+ assert.match(h,/class="card pa"[^>]*><img src="\/img\/blackcat\.webp"/);
+ assert.ok(!h.includes('crescent')&&!h.includes('.card.pa::before'));
+ assert.ok(existsSync('site-public/img/blackcat.webp')&&!existsSync('site-public/img/crescent.webp'));
+});
