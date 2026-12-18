@@ -59,8 +59,10 @@ textarea{width:100%;padding:13px;margin:6px 0;border:0;border-radius:16px;backgr
 a.btn{display:block;text-align:center;text-decoration:none;font-weight:750;letter-spacing:.08em;padding:15px;margin:12px 0;border-radius:14px;background:#f3f4f6;box-shadow:6px 6px 12px var(--lo),-6px -6px 12px var(--hi)}
 a.btn:active{box-shadow:inset 4px 4px 8px var(--lo),inset -4px -4px 8px var(--hi)}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #e54457}
+.sitefoot{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;padding:28px 16px 100px;font:14px/1.6 system-ui,-apple-system,"Noto Sans TC",sans-serif}.sitefoot a{color:#80838d;text-decoration:underline;padding:6px 2px}.navrow{display:flex;justify-content:space-between;margin:4px 0 0;font-size:15px}.navrow a{color:#3b3d45;padding:8px 2px}
 </style></head>
 <body><main class="wrap">
+<p class="navrow"><a href="./">← 返回 NELUUN</a><a href="https://neluun.app">回到首頁</a></p>
 <h1>家長管理</h1>
 <p style="text-align:center;margin:0 0 8px"><button type="button" id="logoutBtn" class="hidden">登出</button></p>
 <p class="note" style="text-align:center">孩子帳號、陪同授權。孩子用另一個網址進入，不能進到這裡。</p>
@@ -170,6 +172,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   <button id="lock" class="secondary" type="button">鎖定家長管理</button>
 </section>
 </main>
+<footer class="sitefoot"><a href="https://neluun.app">回到 NELUUN 首頁</a><a href="https://neluun.app/privacy.html">隱私權政策</a><a href="https://neluun.app/kids-privacy.html">兒童隱私說明</a><a href="https://neluun.app/terms.html">使用條款</a><a href="mailto:support@neluun.app">聯絡我們</a></footer>
 <script>
 (function(){
   var ICON={cat:'🐱',rabbit:'🐰',bear:'🐻',fox:'🦊',panda:'🐼',owl:'🦉'};

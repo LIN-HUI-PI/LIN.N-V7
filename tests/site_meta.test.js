@@ -61,3 +61,13 @@ test('Entry buttons: kids login has a parent-management button; parent page has 
  assert.ok(!h.includes('var(--cherry);font-size:26px'),'MiNi N. title no longer red');
  assert.match(h,/\.card\.pa b\+b,\.card\.kids b\+b\{text-shadow:/);
 });
+
+test('Every page has a way home and the legal and contact links: home footer, adult app footer, parent page back links and footer', async () => {
+  const { readFileSync } = await import('node:fs');
+  const need = ['隱私權政策', '兒童隱私說明', '使用條款', '聯絡我們'];
+  const home = readFileSync('site-public/index.html', 'utf8'), app = readFileSync('public/index.html', 'utf8'), fam = readFileSync('public/family.html', 'utf8');
+  for (const [name, h] of [['home', home], ['app', app], ['family', fam]]) for (const n of need) assert.ok(h.includes(n), name + ' lacks ' + n);
+  assert.ok(home.includes('mailto:support@neluun.app'));
+  for (const h of [app, fam]) { assert.ok(h.includes('https://neluun.app">回到 NELUUN 首頁') || h.includes('https://neluun.app">回到首頁')); assert.ok(h.includes('mailto:support@neluun.app')); }
+  assert.ok(fam.includes('href="./">← 返回 NELUUN'), 'parent page can go back to the workspace');
+});
