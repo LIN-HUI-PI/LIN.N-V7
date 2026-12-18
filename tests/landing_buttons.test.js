@@ -10,8 +10,10 @@ const landing = patch.slice(start, patch.indexOf('\n', start));
 test('NELUUN pill is a button that opens the sign-in form', () => {
   assert.match(landing, /<button type="button" class="v95-pill p1" data-action="showLogin"[^>]*>NELUUN<\/button>/);
 });
-test('Email pill also opens the sign-in form', () => {
-  assert.match(landing, /class="v95-pill p3" data-action="showLogin">登入您的信箱<\/button>/);
+test('Landing has exactly two buttons (no separate email button); NELUUN opens sign-in; About links sit under the captions', () => {
+  assert.equal((landing.match(/class="v95-pill/g) || []).length, 2);
+  assert.ok(!landing.includes('登入您的信箱'));
+  assert.ok(landing.includes('href="https://neluun.app/about.html">關於 NELUUN') && landing.includes('href="https://neluun.app/about-minin.html">關於 MiNi N.'));
 });
 test('MiNi N. links to the child site and the cover text has no 成人', () => {
   assert.match(landing, /<a class="v95-pill p2" href="https:\/\/kids\.neluun\.app">MiNi N\.<\/a>/);
@@ -49,4 +51,17 @@ test('Public home buttons are named NELUUN and MiNi N. and keep the grown-up not
   assert.ok(h.includes('<span class="t">NELUUN</span>') && h.includes('<span class="t">MiNi N.</span>'));
   const body = h.slice(h.indexOf('<main>')); assert.ok(!body.includes('Personal Assistant') && !body.includes('Learning Assistant'));
   assert.ok(readFileSync('site-public/about.html','utf8').includes('供大人使用') && h.includes('AI 智能工作空間') && h.includes('孩子的學習空間'));
+});
+
+test('Landing buttons are translucent rounded squares, not pills or circles', () => {
+  const css = patch.split('\n').filter(l => l.startsWith('.v95-pill')).join('\n');
+  assert.match(css, /border-radius:34px/);
+  assert.ok(!/border-radius:[^;]*(96px|104px|84px|50%)/.test(css));
+  assert.ok(css.includes('rgba(255,255,255,.92)'));
+});
+
+test('Browser bar colour is the light grey-white on app pages and in the manifest (no dark bar)', () => {
+  for (const f of ['public/index.html', 'public/family.html']) assert.ok(readFileSync(f, 'utf8').includes('<meta name="theme-color" content="#f3f4f6">'), f);
+  const m = JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8'));
+  assert.equal(m.theme_color, '#f3f4f6'); assert.equal(m.background_color, '#f3f4f6');
 });

@@ -1,5 +1,5 @@
 // NELUUN V9.4 - cache only static assets. Never cache /api/ or account data.
-const CACHE = 'neluun-v9-4-vault-20261218';
+const CACHE = 'neluun-v9-4-vault-20261218b';
 const FILES = ['./', './index.html','./vault.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', event => event.waitUntil(
   caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())
