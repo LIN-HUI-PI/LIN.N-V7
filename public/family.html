@@ -79,6 +79,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   <p id="verifyIntro"></p>
   <div id="emailStep" class="hidden">
     <button id="sendCode" type="button">寄送 6 位數驗證碼到我的信箱</button>
+    <button id="useTotp" type="button" class="secondary">改用驗證器 App（6 位數，不寄信）</button>
+    <p class="note">還沒設定驗證器？先用信箱解鎖，到「安全設定：驗證器 App」設定一次，之後就不必每次寄信。</p>
   </div>
   <div id="codeStep" class="hidden">
     <label id="vlabel" for="vcode"></label>
@@ -406,6 +408,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     if(!confirm('確定移除驗證器？之後會改回信箱驗證碼。'))return;
     try{await api('/api/parent/totp/remove','POST',{});await totpPaint()}catch(e){msg(e.message)}
   };
+  $('useTotp').onclick=function(){msg('');setVerifyMode('totp');$('vcode').focus()};
   $('altBackup').onclick=function(){
     $('vlabel').textContent='備用碼（格式 XXXXX-XXXXX，每組只能用一次）';
     $('vcode').setAttribute('inputmode','text');$('vcode').setAttribute('maxlength','11');
