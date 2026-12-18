@@ -20,12 +20,12 @@ GATE_CSS = r'''
 .v95-card button.v95-secondary{font-weight:500;color:#6f727c}
 .v95-brand{position:absolute;top:30px;right:24px;font:600 12px Georgia,serif;letter-spacing:.32em;color:#80838d}
 .v95-back{background:none;border:0;padding:8px 0 8px 8px;cursor:pointer}
-.v95-pill{position:absolute;display:flex;align-items:center;border:0;margin:0;color:#3b3d45;background:#f3f4f6;font-family:inherit;text-decoration:none;box-shadow:9px 9px 18px var(--lo),-9px -9px 18px var(--hi)}
-.v95-pill.p1{left:0;top:96px;width:min(52%,230px);height:96px;border-radius:0 96px 96px 0;justify-content:center;font:500 22px Georgia,serif;letter-spacing:.2em}
-.v95-pill.p2{left:11%;top:270px;width:min(64%,280px);height:104px;border-radius:104px;justify-content:center;font:700 20px Georgia,serif;letter-spacing:.14em}
-.v95-pill.p3{left:0;top:450px;width:min(58%,260px);height:84px;border-radius:0 84px 84px 0;justify-content:flex-start;padding:0 0 0 30px;font-size:16px;font-weight:600;letter-spacing:.16em;cursor:pointer}
+.v95-pill{position:absolute;display:flex;align-items:center;border:0;margin:0;color:#3b3d45;background:radial-gradient(circle at 30% 26%,rgba(255,255,255,.92),rgba(226,229,236,.55) 62%,rgba(212,217,226,.5));font-family:inherit;text-decoration:none;box-shadow:10px 10px 22px var(--lo),-8px -8px 18px var(--hi),inset 2px 2px 5px rgba(255,255,255,.9),inset -3px -3px 9px rgba(190,196,208,.35);text-shadow:-1px -1px 1px rgba(0,0,0,.18),1px 1px 1px #fff}
+.v95-pill.p1{left:0;top:96px;width:min(54%,215px);height:190px;border-radius:0 34px 34px 0;justify-content:center;font:500 22px Georgia,serif;letter-spacing:.2em}
+.v95-pill.p2{left:calc(100% - 215px);top:370px;width:190px;height:190px;border-radius:34px;justify-content:center;font:700 20px Georgia,serif;letter-spacing:.14em}
 .v95-cap{position:absolute;font-size:11px;letter-spacing:.24em;color:#80838d}
-.v95-hero{position:absolute;left:26px;right:26px;top:575px;color:#3b3d45}
+.v95-cap a{display:block;margin-top:6px;color:#80838d;letter-spacing:.12em;font-size:12px}
+.v95-hero{position:absolute;left:26px;right:26px;top:690px;color:#3b3d45}
 .v95-hero b{display:block;font-size:20px;line-height:1.5;letter-spacing:.08em;font-weight:700}
 .v95-hero span{display:block;margin-top:6px;font-size:13px;line-height:1.7;color:#80838d;letter-spacing:.06em}
 .v95-error{border:1px solid #d17d7d;background:#491b1b;color:white;border-radius:12px;padding:12px;margin:12px 0}
@@ -104,7 +104,7 @@ async function v95RequireServer(){
   v95ServerVerified=false;throw Error('請先完成家長電子郵件二次驗證。');
  }
 }
-function v95Landing(){return '<div class="v95-protect" style="min-height:760px"><div class="v95-brand">NELUUN</div><button type="button" class="v95-pill p1" data-action="showLogin" style="cursor:pointer">NELUUN</button><div class="v95-cap" style="left:30px;top:204px">AI 智能工作空間</div><a class="v95-pill p2" href="https://kids.neluun.app">MiNi N.</a><div class="v95-cap" style="left:calc(11% + 28px);top:386px">孩子的學習空間</div><button type="button" class="v95-pill p3" data-action="showLogin">登入您的信箱</button><div class="v95-hero"><b>智能與學習，<br>人與 AI 的互動 App。</b><span>AI 功能逐步開放，目前尚未提供 AI 回答與付費功能。</span></div></div>'}
+function v95Landing(){return '<div class="v95-protect" style="min-height:860px"><div class="v95-brand">NELUUN</div><button type="button" class="v95-pill p1" data-action="showLogin" style="cursor:pointer">NELUUN</button><div class="v95-cap" style="left:30px;top:298px">AI 智能工作空間<a href="https://neluun.app/about.html">關於 NELUUN</a></div><a class="v95-pill p2" href="https://kids.neluun.app">MiNi N.</a><div class="v95-cap" style="left:calc(100% - 187px);top:572px">孩子的學習空間<a href="https://neluun.app/about-minin.html">關於 MiNi N.</a></div><div class="v95-hero"><b>智能與學習，<br>人與 AI 的互動 App。</b><span>AI 功能逐步開放，目前尚未提供 AI 回答與付費功能。</span></div></div>'}
 function v95Gate(){if(s.auth&&s.auth.authenticated){if(new URLSearchParams(location.search).get('next')==='family'){location.replace('./family.html');return ''}s.v95Unlocked=true;return s.mode==='child'?renderChild():renderAdult()}if(!s.v95ShowLogin)return v95Landing();const h=v95GateBase();return h}
 const v95PaaOrig=performAccountAction;
 performAccountAction=async function(t){await v95PaaOrig(t);if(t==='logout'){s.v95ShowLogin=false;try{v95Lock()}catch{}s.v95Unlocked=false;v95Key=null;v95Error='';if(confirm('已登出。要一併清除這支手機上的筆記與待辦嗎？\n（共用手機建議清除；自己的手機可選取消保留）')){try{localStorage.removeItem(STORE)}catch{}s.tasks=[];s.notes=[]}render()}};
