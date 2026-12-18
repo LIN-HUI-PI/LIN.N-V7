@@ -65,3 +65,11 @@ test('Browser bar colour is the light grey-white on app pages and in the manifes
   const m = JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8'));
   assert.equal(m.theme_color, '#f3f4f6'); assert.equal(m.background_color, '#f3f4f6');
 });
+
+test('Child pages call the creator 我的小助理 (not 小 AI) while no real AI is on', () => {
+  for (const f of ['kids-public/learn.html', 'kids-public/studio.html']) {
+    const t = readFileSync(f, 'utf8');
+    assert.ok(!t.includes('小 AI'), f);
+    assert.ok(t.includes('小助理'), f);
+  }
+});
