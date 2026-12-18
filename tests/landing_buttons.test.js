@@ -44,10 +44,9 @@ test('Every screen carries the light embossed theme (no dark-gold background lef
   assert.ok(css.includes('--bg:#f3f4f6') && !css.includes('#100e0c'));
 });
 
-test('Public home cards are named NELUUN and MiNi N. and keep the grown-up note', () => {
+test('Public home buttons are named NELUUN and MiNi N. and keep the grown-up note', () => {
   const h = readFileSync('site-public/index.html', 'utf8');
-  assert.ok(h.includes('<b style="font-size:18px">NELUUN</b>') && h.includes('<b style="font-size:18px">MiNi N.</b>'));
-  const cards = h.slice(h.indexOf('<div class="cards">'), h.indexOf('</div>', h.indexOf('<div class="cards">')));
-  assert.ok(!cards.includes('Personal Assistant') && !cards.includes('Learning Assistant'));
-  assert.ok(h.includes('供大人使用') && h.includes('class="av"'));
+  assert.ok(h.includes('<span class="t">NELUUN</span>') && h.includes('<span class="t">MiNi N.</span>'));
+  const body = h.slice(h.indexOf('<main>')); assert.ok(!body.includes('Personal Assistant') && !body.includes('Learning Assistant'));
+  assert.ok(readFileSync('site-public/about.html','utf8').includes('供大人使用') && h.includes('AI 智能工作空間') && h.includes('孩子的學習空間'));
 });

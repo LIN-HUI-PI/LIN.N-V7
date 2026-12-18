@@ -31,8 +31,10 @@ test('Home page carries valid structured data that matches the visible text', ()
 });
 
 test('Home page names the operator, separates NELUUN from similarly named products, and never uses the old adult wording', () => {
-  assert.match(home, /林慧碧/);
-  assert.match(home, /沒有關係/);
+  const about = readFileSync('site-public/about.html', 'utf8');
+  assert.match(about, /林慧碧/);
+  assert.match(about, /沒有關係/);
+  assert.ok(!about.includes('成人'));
   assert.ok(!home.includes('成人'));
   assert.ok(!home.includes('情侶'));
 });
@@ -40,17 +42,23 @@ test('Home page names the operator, separates NELUUN from similarly named produc
 test('robots.txt and sitemap.xml list the public pages', () => {
   assert.match(readFileSync('site-public/robots.txt', 'utf8'), /Sitemap: https:\/\/neluun\.app\/sitemap\.xml/);
   const sitemap = readFileSync('site-public/sitemap.xml', 'utf8');
-  for (const p of ['/', '/privacy.html', '/kids-privacy.html', '/terms.html', '/support.html']) {
+  for (const p of ['/', '/privacy.html', '/kids-privacy.html', '/terms.html', '/support.html', '/about.html', '/about-minin.html']) {
     assert.ok(sitemap.includes(`<loc>https://neluun.app${p}</loc>`), p);
     if (p !== '/') assert.ok(existsSync('site-public' + p), p);
   }
 });
 
-test('Public home: the NELUUN card shows the black-cat cutout, the old crescent is gone',()=>{
+test('Public home: two translucent rounded-square buttons, no images, About links under each; operator text lives on the About page',()=>{
  const h=readFileSync('site-public/index.html','utf8');
- assert.match(h,/class="card pa"[^>]*><img src="\/img\/blackcat\.webp"/);
- assert.ok(!h.includes('crescent')&&!h.includes('.card.pa::before'));
- assert.ok(existsSync('site-public/img/blackcat.webp')&&!existsSync('site-public/img/crescent.webp'));
+ assert.ok(!/<img/.test(h));
+ assert.match(h,/class="orb"[\s\S]*class="orb"/);
+ assert.match(h,/border-radius:34px/);assert.ok(!/border-radius:(50%|999px)/.test(h),'rounded squares, not circles or pills');
+ assert.match(h,/href="\/about\.html">關於 NELUUN[\s\S]*href="\/about-minin\.html">關於 MiNi N\./);
+ assert.ok(!h.includes('class="fine"'));
+ assert.match(readFileSync('site-public/about.html','utf8'),/由林慧碧（台灣台南）營運[\s\S]*沒有關係/);
+ assert.match(readFileSync('site-public/about-minin.html','utf8'),/一次性 8 位數代碼/);
+ assert.match(readFileSync('site-public/privacy.html','utf8'),/孩子無法登入 NELUUN/);
+ assert.match(readFileSync('site-public/terms.html','utf8'),/由林慧碧（台灣台南）營運/);
 });
 
 test('Entry buttons: kids login has a parent-management button; parent page has an open-kids button; titles are embossed in one colour',()=>{
@@ -58,8 +66,7 @@ test('Entry buttons: kids login has a parent-management button; parent page has 
  assert.match(kids,/id="parentBtn" class="btn" href="https:\/\/app\.neluun\.app\/family\.html"/);
  assert.match(fam,/id="kidsOpen" class="btn" href="https:\/\/kids\.neluun\.app"/);
  assert.ok(!/kidsOpen[^\n]*code=|kids\.neluun\.app\/?\?/.test(fam),'no code in a URL');
- assert.ok(!h.includes('var(--cherry);font-size:26px'),'MiNi N. title no longer red');
- assert.match(h,/\.card\.pa b\+b,\.card\.kids b\+b\{text-shadow:/);
+ 
 });
 
 test('Every page has a way home and the legal and contact links: home footer, adult app footer, parent page back links and footer', async () => {

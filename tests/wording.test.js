@@ -31,7 +31,7 @@ test('System check names the two sites 個人助理站 and 學習助理站', () 
 });
 
 test('Public site calls the personal assistant 個人助理 and states it is for grown-ups', () => {
-  for (const f of ['index', 'terms', 'privacy']) {
+  for (const f of ['about', 'terms', 'privacy']) {
     const t = readFileSync(`site-public/${f}.html`, 'utf8');
     assert.ok(t.includes('供大人使用'), f);
   }
