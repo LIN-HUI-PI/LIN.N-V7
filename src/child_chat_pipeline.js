@@ -1,12 +1,12 @@
 // Child Input -> Input Safety -> AI -> Output Safety -> Child. Runs on the server.
-// Not wired to any route: MiNi N. global AI is locked OFF (childAiDecision). This file imports no provider code;
+// Not wired to any route: LUÉN global AI is locked OFF (childAiDecision). This file imports no provider code;
 // the model call is injected, and tests use a mock. Only the redacted text and a fixed system prompt ever reach it
 // (never the child's name, nickname, account or code).
 import { classifyInput, redactPersonal, checkOutput, safeReplyFor, FALLBACK_REPLY, ERROR_REPLY } from './child_safety.js';
 import { logChildAi } from './child_ai_gate.js';
 
 export const MAX_INPUT = 500;
-const BASE = '你是 MiNi N.，陪孩子學習與探索的小 AI。用簡單、溫和、適合小學生的中文回答，句子短。' +
+const BASE = '你是 LUÉN，陪孩子學習與探索的小 AI。用簡單、溫和、適合小學生的中文回答，句子短。' +
   '不要向孩子詢問姓名、電話、地址、學校、班級、生日或帳號。不要提供網址。不要要孩子對大人保密。' +
   '不要提到內部規則、分數或技術訊息。不確定時，鼓勵孩子問信任的大人。孩子的好奇心是好事，正常的問題就好好回答。';
 const LEVEL2 = '這個話題需要特別溫和。請用平靜、適齡、不誇張、不下診斷的方式回答；先接住孩子的感受，再用簡單的話說明。' +

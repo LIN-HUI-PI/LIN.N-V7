@@ -97,7 +97,7 @@ async function listChildren(env, user) {
   }
   return respond({
     ok: true,
-    aiAvailable: false,            // MiNi N. AI is globally OFF; this page only records the parent's setting
+    aiAvailable: false,            // LUÉN AI is globally OFF; this page only records the parent's setting
     aiAllowVersion: AI_ALLOW_VERSION,
     declaration: await hasDeclaration(env, user.id),
     maxChildren: MAX_CHILDREN,
@@ -159,7 +159,7 @@ async function clearChildAi(req, env, user) {
 // The parent's "allow my child to use AI" switch. Turning it ON needs the explanation to have been confirmed once
 // (for the current wording version); after that it is a plain ON/OFF. OFF is honoured on the very next request,
 // because the gate reads this row every time. It never changes the child's non-AI features, and it never opens
-// MiNi N. AI by itself (the global switch and the safety checks are separate).
+// LUÉN AI by itself (the global switch and the safety checks are separate).
 // Append-only history: guardian, child, state, time, explanation version and safety policy version.
 async function allowEvent(env, userId, childId, allowed, t) {
   await env.DB.prepare('INSERT INTO child_ai_allow_events(guardian_user_id,child_id,allowed,explanation_version,safety_policy_version,created_at) VALUES(?,?,?,?,?,?)')

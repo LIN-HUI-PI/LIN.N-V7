@@ -292,7 +292,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
       var ai=document.createElement('div');ai.className='aiBox';
       var aiH=document.createElement('p');aiH.innerHTML='<b>允許孩子使用 AI</b>';ai.appendChild(aiH);
       var aiN=document.createElement('p');aiN.className='note';
-      aiN.textContent='MiNi N. 的 AI 目前尚未開放，所以這裡現在只會記下你的設定，孩子不會真的用到 AI，也不會產生任何費用。';
+      aiN.textContent='LUÉN 的 AI 目前尚未開放，所以這裡現在只會記下你的設定，孩子不會真的用到 AI，也不會產生任何費用。';
       ai.appendChild(aiN);
       var sw=document.createElement('button');sw.type='button';sw.className='aiSwitch'+(c.aiAllowed?' on':'');
       sw.setAttribute('role','switch');sw.setAttribute('aria-checked',c.aiAllowed?'true':'false');
@@ -300,7 +300,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
       var panel=document.createElement('div');panel.className='hidden';
       function setAllow(allow,confirmed){
         return api('/api/family/children/ai-allow','POST',{childId:c.id,allow:allow,version:aiVersion,confirmed:confirmed===true})
-          .then(function(){msg(allow?'已允許。MiNi N. 的 AI 目前尚未開放，這是你的設定紀錄。':'已關閉。孩子的 AI 請求會立刻停止，其他學習功能不受影響。');refresh()})
+          .then(function(){msg(allow?'已允許。LUÉN 的 AI 目前尚未開放，這是你的設定紀錄。':'已關閉。孩子的 AI 請求會立刻停止，其他學習功能不受影響。');refresh()})
           .catch(function(e){msg(e.message)});
       }
       sw.onclick=function(){
@@ -313,8 +313,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
       var ex=document.createElement('div');ex.className='aiExplain';
       [['AI 供應商','尚未選定。選定後會寫在這裡和兒童隱私說明裡；如果更換供應商，會再請你確認一次。'],
        ['會傳送的資料','日後開放時，孩子向小 AI 提問的文字會先經過檢查，再傳給 AI 供應商。不會傳送孩子的名字、暱稱、生日、學校、住址或帳號資訊。'],
-       ['AI 可能出錯','生成式 AI 的回答可能不準確、不完整，也可能出現不適當的內容。MiNi N. 會加上安全檢查來降低這些情況，但無法保證完全避免。'],
-       ['MiNi N. 的用途與邊界','MiNi N. 是輔助孩子學習的工具，不是醫療、法律或心理諮詢，也不能取代大人的陪伴與判斷。孩子在你陪同下使用。'],
+       ['AI 可能出錯','生成式 AI 的回答可能不準確、不完整，也可能出現不適當的內容。LUÉN 會加上安全檢查來降低這些情況，但無法保證完全避免。'],
+       ['LUÉN 的用途與邊界','LUÉN 是輔助孩子學習的工具，不是醫療、法律或心理諮詢，也不能取代大人的陪伴與判斷。孩子在你陪同下使用。'],
        ['你的控制','你可以隨時關閉；關閉後孩子不能再送出新的 AI 提問，其他學習功能照常使用。你也可以回報某個具體的回答。']
       ].forEach(function(x){var q=document.createElement('p');var bb=document.createElement('b');bb.textContent=x[0]+'：';q.appendChild(bb);q.appendChild(document.createTextNode(x[1]));ex.appendChild(q)});
       var okb=document.createElement('button');okb.type='button';okb.textContent='我了解，允許「'+c.nickname+'」使用 AI';

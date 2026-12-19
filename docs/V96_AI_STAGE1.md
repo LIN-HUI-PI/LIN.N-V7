@@ -26,12 +26,12 @@ Branch `neluun-v9-6-ai` (from `neluun-v9-5-safety`). Nothing here touches `produ
 ## Step 2 of the child-AI checklist: parent "allow my child to use AI" switch (added)
 - Migration `0008_child_ai_allow.sql` (not applied to production yet). Per child: explanation version confirmed, allowed 0/1.
 - `POST /api/family/children/ai-allow` `{childId, allow, version, confirmed}`. The first ON needs the explanation (provider, data sent, usage) to be confirmed once; after that it is a plain ON/OFF, and OFF keeps the confirmation so it is not shown again. A materially changed explanation (version bump) asks again. Audited.
-- `src/child_ai_gate.js`: a request may reach a model only if parent ON + MiNi N. global AI ON + safety checks pass. The global switch is locked OFF in code, so nothing can call a provider or cost money today. OFF is read on every request, so it stops new requests at once; non-AI features are untouched.
+- `src/child_ai_gate.js`: a request may reach a model only if parent ON + LUÉN global AI ON + safety checks pass. The global switch is locked OFF in code, so nothing can call a provider or cost money today. OFF is read on every request, so it stops new requests at once; non-AI features are untouched.
 - Parent page: per-child "允許孩子使用 AI" switch with the one-time explanation. Purged with the child, on guardian withdrawal and on account deletion. The family list degrades safely if 0008 is missing.
 
 ## Responsibility-boundary architecture (added; child AI stays OFF)
 - Versioned history: `child_ai_allow_events` is append-only (guardian, child, ON/OFF, time, explanation version, safety policy version). The current-state row also keeps both versions. Never a bare boolean.
-- First-time explanation now covers: provider, data sent, that generative AI can be inaccurate, incomplete or inappropriate (safety checks lower but do not remove this), MiNi N.'s purpose and limits, and the parent's control. No absolute-safety claim and no blanket disclaimer (a test scans every page).
+- First-time explanation now covers: provider, data sent, that generative AI can be inaccurate, incomplete or inappropriate (safety checks lower but do not remove this), LUÉN's purpose and limits, and the parent's control. No absolute-safety claim and no blanket disclaimer (a test scans every page).
 - Answer reports: parent picks a recent technical-log entry, a category and a note (300 chars). Admin sees them in the Control Center and sets open / reviewing / closed.
 - Technical record: `child_ai_log` holds metadata only (time, model, check results, outcome, tokens, safety policy version). No question or answer text exists anywhere. 90-day retention. Nothing writes to it yet because there is no child AI request path.
 - Withdrawing the guardian declaration switches every child's AI OFF and keeps the history. Child or account deletion removes all of these rows.

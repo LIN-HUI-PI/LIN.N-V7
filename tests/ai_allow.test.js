@@ -118,7 +118,7 @@ test('Gate: parent ON + global ON + safety checks are ALL needed; OFF takes effe
   } finally { w.restore(); }
 });
 
-test('Parent ON does not open MiNi N. AI; switching OFF leaves every non-AI feature working', async () => {
+test('Parent ON does not open LUÉN AI; switching OFF leaves every non-AI feature working', async () => {
   const w = world();
   try {
     const { parent, childId } = await setup(w);
