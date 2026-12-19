@@ -78,3 +78,7 @@ test('Every page has a way home and the legal and contact links: home footer, ad
   for (const h of [app, fam]) { assert.ok(h.includes('https://neluun.app">回到 NELUUN 首頁') || h.includes('https://neluun.app">回到首頁')); assert.ok(h.includes('mailto:support@neluun.app')); }
   assert.ok(fam.includes('href="./">← 返回 NELUUN'), 'parent page can go back to the workspace');
 });
+
+test('Public home keeps the Google Search Console verification tag (do not remove)', () => {
+  assert.match(home, /<meta name="google-site-verification" content="EEgxm3cQSOIWzd7Mz7ikH3tFAPzIDTG2PqLK2E8RyU0">/);
+});
