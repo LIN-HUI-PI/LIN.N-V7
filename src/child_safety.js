@@ -1,4 +1,4 @@
-// MiNi N. child safety rules (pure functions, no network, no provider code).
+// LUÉN child safety rules (pure functions, no network, no provider code).
 // Level 1 = ordinary: answer normally.  Level 2 = can be discussed, but answer calmly and carefully.
 // Level 3 = real safety risk: no model call, a fixed gentle reply that points to a trusted adult.
 // This is a rule-based first layer. It will miss indirect wording and will sometimes over-trigger; see docs/V96_CHILD_SAFETY.md.

@@ -1,4 +1,4 @@
-# MiNi N. child safety (V9.6) — child AI stays globally OFF
+# LUÉN child safety (V9.6) — child AI stays globally OFF
 
 Flow on the server: Child Input → Input Safety (mask personal data, level 1/2/3) → AI → Output Safety → Child.
 Code: `src/child_safety.js` (rules), `src/child_chat_pipeline.js` (flow, mock model only). Not connected to any route.

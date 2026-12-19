@@ -55,7 +55,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   <section class="panel">
     <h2>設定</h2>
     <label><input type="checkbox" id="enabled">AI 智能工作空間：開啟 AI</label>
-    <label><input type="checkbox" id="childAi" disabled>MiNi N. AI：目前鎖定關閉（需要家長同意流程完成後才會開放）</label>
+    <label><input type="checkbox" id="childAi" disabled>LUÉN AI：目前鎖定關閉（需要家長同意流程完成後才會開放）</label>
     <label for="provider">AI 供應商</label><select id="provider"></select>
     <label for="model">模型</label><select id="model"></select>
     <p id="keyNote" class="muted"></p>
@@ -76,7 +76,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   </section>
 
   <section class="panel">
-    <h2>MiNi N.（孩子）的 AI</h2>
+    <h2>LUÉN（孩子）的 AI</h2>
     <p class="muted">全域開關鎖定關閉：就算家長允許、額度也設了，孩子現在仍不會用到 AI，也不會有費用。這裡的停止開關與額度和上面的 AI 智能工作空間分開計算。</p>
     <div id="childState" class="state off"></div>
     <button id="childStop" class="stop" type="button">孩子 AI 緊急停止</button>
@@ -140,7 +140,7 @@ function render(){
   $('childState').textContent=cc.ok===false?'孩子 AI：無法讀取設定（視為已停止）':(cc.stopped?'孩子 AI：已停止':'孩子 AI：未停止（全域開關仍關閉）');
   $('perChild').value=cc.perChildDaily||0;$('siteChild').value=cc.siteDaily||0;
   $('childUsed').textContent=cc.usedToday==null?'':'今天全站孩子 AI 請求數：'+cc.usedToday+' / '+(cc.siteDaily||0);
-  $('valve').textContent='NOIRÉA Safety Valve：'+(d.safetyValve.configured?'已設定':'尚未設定')+'；外部工具權限：關閉。MiNi N. AI：關閉。';
+  $('valve').textContent='NOIRÉA Safety Valve：'+(d.safetyValve.configured?'已設定':'尚未設定')+'；外部工具權限：關閉。LUÉN AI：關閉。';
   $('audit').innerHTML=(d.audit&&d.audit.length)?d.audit.map(function(a){return '<tr><td>'+esc(time(a.ts))+'</td><td>'+esc(a.action)+'</td></tr>'}).join(''):'<tr><td>還沒有操作紀錄。</td></tr>';
 }
 var CAT={inaccurate:'內容不正確',inappropriate:'內容不適當',unsafe:'有安全疑慮',privacy:'涉及個人資料',other:'其他'};

@@ -1,5 +1,5 @@
 // The single rule for whether a child's AI request may reach a model (future). All three must hold:
-//   parent allows this child (ON)  +  MiNi N. global AI = ON  +  the required safety checks pass.
+//   parent allows this child (ON)  +  LUÉN global AI = ON  +  the required safety checks pass.
 // Today the global switch is locked OFF in code, so nothing here can ever allow a request, call a provider
 // or cost money. This module imports no provider code, on purpose.
 import { readChildControl, reserveChildRequest } from './child_ai_control.js';

@@ -1,4 +1,4 @@
--- V9.6 child-AI architecture. Nothing here turns MiNi N. AI on: the global switch is locked OFF in code.
+-- V9.6 child-AI architecture. Nothing here turns LUÉN AI on: the global switch is locked OFF in code.
 -- 1) The parent's "allow my child to use AI" setting (current state, per child).
 CREATE TABLE IF NOT EXISTS child_ai_allow (
   child_id TEXT PRIMARY KEY REFERENCES children(id) ON DELETE CASCADE,

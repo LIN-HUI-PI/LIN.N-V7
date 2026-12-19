@@ -25,7 +25,7 @@ function readToken(req) {
 }
 
 /** Returns the live child session, or null. Revoked child / withdrawn declaration => null. */
-// Child AI: allowed only when the parent has it ON for this child, MiNi N. global AI is ON, and the safety
+// Child AI: allowed only when the parent has it ON for this child, LUÉN global AI is ON, and the safety
 // checks pass (child_ai_gate.js). Today the global switch is locked OFF, so this always refuses, never calls
 // a model and never costs anything. Turning the parent's setting OFF stops new requests on the next call.
 async function chat(req, env) {
