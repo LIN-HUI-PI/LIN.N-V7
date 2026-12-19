@@ -73,3 +73,9 @@ test('Child pages call the creator 我的小助理 (not 小 AI) while no real AI
     assert.ok(t.includes('小助理'), f);
   }
 });
+
+test('Parent unlock offers a visible authenticator button next to the email button', () => {
+  const f = readFileSync('public/family.html', 'utf8');
+  assert.match(f, /id="sendCode"[^>]*>寄送 6 位數驗證碼到我的信箱<\/button>\s*<button id="useTotp"[^>]*>改用驗證器 App/);
+  assert.match(f, /\$\('useTotp'\)\.onclick=function\(\)\{msg\(''\);setVerifyMode\('totp'\)/);
+});
