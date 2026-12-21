@@ -50,6 +50,7 @@ input,textarea,select{background:var(--bg)!important;border:0!important;color:va
     <h1 id="aiName"></h1><div class="note" id="aiPurpose"></div>
     <div class="idea" id="idea">按下面的按鈕，我會給你一個點子。</div>
     <p class="row"><button id="more" class="primary" type="button">給我一個點子</button><button id="edit" type="button">改名字、顏色或用途</button></p>
+    <div id="toolWrap" class="card hidden"></div>
     <div id="artWrap" class="hidden"><canvas id="pad" width="600" height="400" aria-label="空白畫布"></canvas><div class="tools"><button id="penBtn" type="button" aria-pressed="true">✏️ 黑色畫筆</button><button id="eraBtn" type="button" aria-pressed="false">🧽 橡皮擦</button><button id="clrBtn" type="button">全部清除</button></div><p class="note">畫的內容只在這支手機上，離開頁面就會消失，不會存起來。</p></div>
     <p class="note">這個小助理現在還不會上網，也不會自己思考。它給的點子是我們事先準備好的，而且只有你和爸爸媽媽看得到。</p>
   </div>
@@ -64,13 +65,13 @@ var CNAME={green:'綠色',blue:'藍色',pink:'粉紅色',yellow:'黃色',purple:
 var PURPOSES={art:['🎨','藝術創作'],fashion:['👗','服裝設計'],science:['🔬','科學探索'],coding:['💻','程式設計'],story:['📖','故事創作'],architecture:['🏠','建築設計'],color:['🌈','色彩研究'],invention:['💡','發明實驗']};
 var IDEAS={
 art:['只用圓形畫一隻動物。','用線條畫一個今天的心情。'],
-fashion:['設計一件給雨天穿的外套，它有什麼特別的口袋？','用三種布料搭配一套給朋友的衣服。'],
-science:['猜猜看：冰塊放在太陽下和陰影下，哪個先融化？寫下你的猜想，再試試看。','觀察一棵植物三天，每天畫下它的樣子。'],
-coding:['想一個小遊戲：誰追誰？怎麼算贏？先畫出規則。','寫下做三明治的步驟，像在教機器人一樣清楚。'],
-story:['有一個會迷路的影子，它想去哪裡？','寫一個只有三句話的故事，第三句要讓人驚訝。'],
-architecture:['畫一間給鳥住的房子，門要開在哪裡？','用積木或紙盒蓋一座橋，看看能承受多少重量。'],
-color:['找出家裡五種綠色，它們哪裡不一樣？','把兩種顏色混在一起，會變成什麼？記下來。'],
-invention:['發明一個幫你整理書包的小機器，它怎麼運作？','想一個讓早上起床更容易的發明。']
+fashion:['設計一件給雨天穿的外套，幫它上色。','幫外套選一個你喜歡的口袋顏色。'],
+science:['猜猜看：冰塊放在太陽下和陰影下，哪個先融化？','觀察一棵植物三天，寫下你看到的。'],
+coding:['把做三明治的步驟排好順序。','想一想：如果順序錯了，會發生什麼事？'],
+story:['用三句話寫一個故事，第三句要讓人驚訝。','有一個會迷路的影子，它想去哪裡？'],
+architecture:['用方塊蓋一座橋。','蓋一間給鳥住的房子，門要開在哪裡？'],
+color:['選兩種顏色混在一起，會變成什麼？','猜猜看：紅色加黃色會變成什麼色？'],
+invention:['抽兩樣東西，想想合起來可以發明什麼。','發明一個讓早上起床更容易的東西。']
 };
 var $=function(i){return document.getElementById(i)};
 var state={ai:null,color:'green',purpose:'art',n:0,left:null};
@@ -97,7 +98,7 @@ function showMake(){$('make').classList.remove('hidden');$('mine').classList.add
 function showMine(versions){
   $('make').classList.add('hidden');$('mine').classList.remove('hidden');
   var a=state.ai,f=$('face');f.style.background=COLORS[a.color]||'#ddd';f.textContent=PURPOSES[a.purpose]?PURPOSES[a.purpose][0]:'🤖';
-  $('artWrap').classList.toggle('hidden',a.purpose!=='art');if(a.purpose==='art')padInit();$('aiName').textContent=a.name;$('aiPurpose').textContent='幫我做：'+(PURPOSES[a.purpose]?PURPOSES[a.purpose][1]:'');
+  $('artWrap').classList.toggle('hidden',a.purpose!=='art');if(a.purpose==='art')padInit();buildTool(a.purpose);$('aiName').textContent=a.name;$('aiPurpose').textContent='幫我做：'+(PURPOSES[a.purpose]?PURPOSES[a.purpose][1]:'');
   var ul=$('versions');ul.textContent='';
   (versions||[]).forEach(function(v){var li=document.createElement('li');
     li.textContent=new Date(v.created_at*1000).toLocaleDateString('zh-TW')+'｜'+v.name+'｜'+(CNAME[v.color]||'')+'｜'+(PURPOSES[v.purpose]?PURPOSES[v.purpose][1]:'');ul.appendChild(li)});
@@ -118,6 +119,40 @@ $('save').onclick=async function(){
 };
 $('edit').onclick=showMake;
 $('more').onclick=function(){var l=IDEAS[state.ai.purpose]||IDEAS.art;$('idea').textContent=l[state.n%l.length];state.n++};
+/*TOOLS-START*/
+function h(tag,txt,attrs){var e=document.createElement(tag);if(txt)e.textContent=txt;if(attrs)Object.keys(attrs).forEach(function(k){if(k==='style')e.style.cssText=attrs[k];else e.setAttribute(k,attrs[k])});return e}
+function btn(txt,fn){var b=h('button',txt,{type:'button'});b.onclick=fn;return b}
+var PAL=['#e24a4a','#f4d36b','#4a8be2','#5cb85c','#b79be0','#f2a96b','#ffffff','#3b3d45'];
+function swatches(onPick){var r=h('div','',{class:'tools'});PAL.forEach(function(c){var b=h('button','',{type:'button','aria-label':'顏色',class:'sw',style:'background:'+c+'!important'});b.onclick=function(){onPick(c)};r.appendChild(b)});return r}
+var TOOLS={
+fashion:function(w){var cur='#4a8be2',sel='body',parts={};w.appendChild(h('p','先點要上色的地方，再選顏色。',{class:'note'}));
+ var wrap=h('div','',{style:'position:relative;width:200px;height:200px;margin:8px auto'});
+ var spec=[['body',40,50,120,140,'外套'],['sl',0,50,40,110,'外套'],['sr',160,50,40,110,'外套'],['pl',55,130,36,36,'口袋'],['pr',109,130,36,36,'口袋'],['bt',94,60,12,12,'釦子']];
+ spec.forEach(function(s){var d=h('button','',{type:'button','aria-label':s[5],style:'position:absolute;left:'+s[1]+'px;top:'+s[2]+'px;width:'+s[3]+'px;height:'+s[4]+'px;background:#fff!important;border:2px solid #3b3d45!important;border-radius:'+(s[0]==='bt'?'50%':'10px')+';min-height:0;padding:0'});parts[s[0]]=d;d.onclick=function(){sel=s[5];d.setAttribute('data-c','1');paint()};wrap.appendChild(d)});
+ var info=h('p','選到：外套',{class:'note'});
+ function paint(){info.textContent='選到：'+sel;spec.forEach(function(s){if(s[5]===sel&&parts[s[0]].getAttribute('data-c')){parts[s[0]].style.setProperty('background',cur,'important')}})}
+ w.appendChild(wrap);w.appendChild(info);w.appendChild(swatches(function(c){cur=c;spec.forEach(function(s){if(s[5]===sel)parts[s[0]].style.setProperty('background',c,'important')})}));
+ w.appendChild(btn('全部清除',function(){spec.forEach(function(s){parts[s[0]].style.setProperty('background','#fff','important')})}))},
+science:function(w){[['我猜會怎麼樣？'],['我試了什麼？'],['結果是什麼？']].forEach(function(x){w.appendChild(h('label',x[0],{style:'display:block;margin-top:8px;font-weight:700'}));w.appendChild(h('input','',{maxlength:'60',autocomplete:'off'}))});w.appendChild(h('p','寫的內容只在這支手機上，不會存起來。',{class:'note'}))},
+coding:function(w){var steps=['拿出兩片麵包','抹上果醬','放上水果','蓋上另一片麵包'],pool=steps.slice().reverse(),seq=[];
+ var src=h('div','',{class:'tools'}),out=h('p','',{style:'min-height:28px'}),msg=h('p','',{role:'status'});
+ function draw(){src.textContent='';pool.forEach(function(s){if(seq.indexOf(s)<0)src.appendChild(btn(s,function(){seq.push(s);draw()}))});out.textContent=seq.length?'我的順序：'+seq.map(function(s,i){return(i+1)+'.'+s}).join('　'):'點上面的步驟，排出順序。'}
+ w.appendChild(src);w.appendChild(out);
+ w.appendChild(btn('▶ 執行',function(){msg.textContent=seq.length<4?'還沒排完喔。':(seq.join('|')===steps.join('|')?'🥪 做好了！順序完全正確！':'順序不對，三明治做不起來。按「重來」再排一次。')}));
+ w.appendChild(btn('重來',function(){seq=[];msg.textContent='';draw()}));w.appendChild(msg);draw()},
+story:function(w){['從前，','突然，','最後，'].forEach(function(x){w.appendChild(h('label',x,{style:'display:block;margin-top:8px;font-weight:700'}));w.appendChild(h('input','',{maxlength:'60',autocomplete:'off',placeholder:'寫下一句話'}))});w.appendChild(h('p','寫的內容只在這支手機上，不會存起來。',{class:'note'}))},
+architecture:function(w){var cols=['#fff','#e24a4a','#4a8be2','#f4d36b','#5cb85c'],g=h('div','',{style:'display:grid;grid-template-columns:repeat(6,1fr);gap:4px;max-width:300px;margin:8px auto'}),cells=[];
+ for(var i=0;i<36;i++){(function(){var n=0,b=h('button','',{type:'button','aria-label':'方塊',style:'aspect-ratio:1;min-height:0;padding:0;background:#fff!important'});b.onclick=function(){n=(n+1)%cols.length;b.style.setProperty('background',cols[n],'important')};b.reset=function(){n=0;b.style.setProperty('background','#fff','important')};cells.push(b);g.appendChild(b)})()}
+ w.appendChild(h('p','點方格放積木，再點一下換顏色。',{class:'note'}));w.appendChild(g);w.appendChild(btn('全部清除',function(){cells.forEach(function(c){c.reset()})}))},
+color:function(w){var C={'紅':'#e24a4a','黃':'#f4d36b','藍':'#4a8be2','白':'#ffffff'},MIX={'紅黃':['橘色','#f2a96b'],'黃藍':['綠色','#5cb85c'],'紅藍':['紫色','#8e5cc2'],'紅白':['粉紅色','#f5b5c8'],'藍白':['淺藍色','#a9cdf5'],'黃白':['淡黃色','#faeaa6']},pick=[];
+ var row=h('div','',{class:'tools'}),res=h('div','',{style:'height:70px;border-radius:14px;margin-top:10px;background:#fff'}),t=h('p','選兩種顏色。',{role:'status'});
+ Object.keys(C).forEach(function(k){row.appendChild(btn(k,function(){if(pick.length>=2)pick=[];pick.push(k);if(pick.length<2){t.textContent='已選：'+k+'，再選一種。';return}var a=pick[0],b=pick[1],m=a===b?[a+'色（一樣的顏色）',C[a]]:(MIX[a+b]||MIX[b+a]);res.style.background=m[1];t.textContent=a+' + '+b+' = '+m[0]}));row.lastChild.style.cssText='min-width:64px'});
+ w.appendChild(row);w.appendChild(res);w.appendChild(t)},
+invention:function(w){var T=['雨傘','書包','杯子','鞋子','鬧鐘','風箏','手電筒','積木','湯匙','帽子','氣球','梯子'],box=h('p','',{style:'font-size:20px;font-weight:700;text-align:center;min-height:32px'});
+ w.appendChild(box);w.appendChild(btn('🎲 抽兩樣東西',function(){var a=T[Math.floor(Math.random()*T.length)],b=T[Math.floor(Math.random()*T.length)];while(b===a)b=T[Math.floor(Math.random()*T.length)];box.textContent=a+' ＋ '+b+' ＝ ？'}));w.appendChild(h('p','想一想：合在一起可以發明什麼？',{class:'note'}))}
+};
+function buildTool(p){var w=$('toolWrap');w.textContent='';if(!TOOLS[p]){w.classList.add('hidden');return}w.classList.remove('hidden');w.appendChild(h('h2',PURPOSES[p][1]+'小工具',{style:'font-size:16px'}));TOOLS[p](w)}
+/*TOOLS-END*/
 var pad=$('pad'),px=pad.getContext('2d'),tool='pen',down=false,last=null,padReady=false;
 function padInit(){if(padReady)return;padReady=true;px.fillStyle='#fff';px.fillRect(0,0,pad.width,pad.height);px.lineCap='round';px.lineJoin='round'}
 function pos(e){var r=pad.getBoundingClientRect();return{x:(e.clientX-r.left)*pad.width/r.width,y:(e.clientY-r.top)*pad.height/r.height}}
