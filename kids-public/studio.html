@@ -17,6 +17,7 @@ input{font:inherit;width:100%;padding:12px;border:1px solid var(--line);border-r
 .face{width:72px;height:72px;border-radius:24px;display:grid;place-items:center;font-size:36px;margin-bottom:8px}
 .idea{background:var(--pale);border-radius:14px;padding:12px;margin-top:10px}
 ul{padding-left:20px}
+#pad{width:100%;height:auto;aspect-ratio:3/2;background:#fff;border-radius:14px;touch-action:none;display:block;box-shadow:inset 3px 3px 8px #d3d6dc}.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 
 /* emboss theme */
 :root{--bg:#f3f4f6;--ink:#3b3d45;--muted:#80838d;--green:#3b3d45;--pale:#e9ebef;--line:#d3d6dc;--lo:#d3d6dc;--hi:#fff}
@@ -49,6 +50,7 @@ input,textarea,select{background:var(--bg)!important;border:0!important;color:va
     <h1 id="aiName"></h1><div class="note" id="aiPurpose"></div>
     <div class="idea" id="idea">按下面的按鈕，我會給你一個點子。</div>
     <p class="row"><button id="more" class="primary" type="button">給我一個點子</button><button id="edit" type="button">改名字、顏色或用途</button></p>
+    <div id="artWrap" class="hidden"><canvas id="pad" width="600" height="400" aria-label="空白畫布"></canvas><div class="tools"><button id="penBtn" type="button" aria-pressed="true">✏️ 黑色畫筆</button><button id="eraBtn" type="button" aria-pressed="false">🧽 橡皮擦</button><button id="clrBtn" type="button">全部清除</button></div><p class="note">畫的內容只在這支手機上，離開頁面就會消失，不會存起來。</p></div>
     <p class="note">這個小助理現在還不會上網，也不會自己思考。它給的點子是我們事先準備好的，而且只有你和爸爸媽媽看得到。</p>
   </div>
   <h2>我的作品：我怎麼改進我的 AI</h2>
@@ -61,14 +63,14 @@ var COLORS={green:'#7fbf9d',blue:'#7fb2e5',pink:'#f2a3c0',yellow:'#f4d36b',purpl
 var CNAME={green:'綠色',blue:'藍色',pink:'粉紅色',yellow:'黃色',purple:'紫色',orange:'橘色'};
 var PURPOSES={art:['🎨','藝術創作'],fashion:['👗','服裝設計'],science:['🔬','科學探索'],coding:['💻','程式設計'],story:['📖','故事創作'],architecture:['🏠','建築設計'],color:['🌈','色彩研究'],invention:['💡','發明實驗']};
 var IDEAS={
-art:['用三種顏色畫一個今天的心情。','只用圓形畫一隻動物。','把一個普通的杯子畫成會說話的樣子。'],
-fashion:['設計一件給雨天穿的外套，它有什麼特別的口袋？','用三種布料搭配一套給朋友的衣服。','把一件舊衣服想成新的樣子，只改兩個地方。'],
-science:['猜猜看：冰塊放在太陽下和陰影下，哪個先融化？寫下你的猜想，再試試看。','觀察一棵植物三天，每天畫下它的樣子。','找出家裡三樣會浮在水上的東西，再猜猜為什麼。'],
-coding:['想一個小遊戲：誰追誰？怎麼算贏？先畫出規則。','寫下做三明治的步驟，像在教機器人一樣清楚。','設計一個按鈕，按下去會發生什麼事？'],
-story:['有一個會迷路的影子，它想去哪裡？','寫一個只有三句話的故事，第三句要讓人驚訝。','你的小助理第一天上學，遇到了什麼？'],
-architecture:['畫一間給鳥住的房子，門要開在哪裡？','用積木或紙盒蓋一座橋，看看能承受多少重量。','設計一個下雨天也能玩的遊樂場。'],
-color:['找出家裡五種綠色，它們哪裡不一樣？','把兩種顏色混在一起，會變成什麼？記下來。','哪些顏色讓你覺得熱？哪些覺得涼？'],
-invention:['發明一個幫你整理書包的小機器，它怎麼運作？','想一個讓早上起床更容易的發明。','把兩個不相關的東西合在一起，會發明出什麼？']
+art:['只用圓形畫一隻動物。','用線條畫一個今天的心情。'],
+fashion:['設計一件給雨天穿的外套，它有什麼特別的口袋？','用三種布料搭配一套給朋友的衣服。'],
+science:['猜猜看：冰塊放在太陽下和陰影下，哪個先融化？寫下你的猜想，再試試看。','觀察一棵植物三天，每天畫下它的樣子。'],
+coding:['想一個小遊戲：誰追誰？怎麼算贏？先畫出規則。','寫下做三明治的步驟，像在教機器人一樣清楚。'],
+story:['有一個會迷路的影子，它想去哪裡？','寫一個只有三句話的故事，第三句要讓人驚訝。'],
+architecture:['畫一間給鳥住的房子，門要開在哪裡？','用積木或紙盒蓋一座橋，看看能承受多少重量。'],
+color:['找出家裡五種綠色，它們哪裡不一樣？','把兩種顏色混在一起，會變成什麼？記下來。'],
+invention:['發明一個幫你整理書包的小機器，它怎麼運作？','想一個讓早上起床更容易的發明。']
 };
 var $=function(i){return document.getElementById(i)};
 var state={ai:null,color:'green',purpose:'art',n:0,left:null};
@@ -95,7 +97,7 @@ function showMake(){$('make').classList.remove('hidden');$('mine').classList.add
 function showMine(versions){
   $('make').classList.add('hidden');$('mine').classList.remove('hidden');
   var a=state.ai,f=$('face');f.style.background=COLORS[a.color]||'#ddd';f.textContent=PURPOSES[a.purpose]?PURPOSES[a.purpose][0]:'🤖';
-  $('aiName').textContent=a.name;$('aiPurpose').textContent='幫我做：'+(PURPOSES[a.purpose]?PURPOSES[a.purpose][1]:'');
+  $('artWrap').classList.toggle('hidden',a.purpose!=='art');if(a.purpose==='art')padInit();$('aiName').textContent=a.name;$('aiPurpose').textContent='幫我做：'+(PURPOSES[a.purpose]?PURPOSES[a.purpose][1]:'');
   var ul=$('versions');ul.textContent='';
   (versions||[]).forEach(function(v){var li=document.createElement('li');
     li.textContent=new Date(v.created_at*1000).toLocaleDateString('zh-TW')+'｜'+v.name+'｜'+(CNAME[v.color]||'')+'｜'+(PURPOSES[v.purpose]?PURPOSES[v.purpose][1]:'');ul.appendChild(li)});
@@ -116,6 +118,16 @@ $('save').onclick=async function(){
 };
 $('edit').onclick=showMake;
 $('more').onclick=function(){var l=IDEAS[state.ai.purpose]||IDEAS.art;$('idea').textContent=l[state.n%l.length];state.n++};
+var pad=$('pad'),px=pad.getContext('2d'),tool='pen',down=false,last=null,padReady=false;
+function padInit(){if(padReady)return;padReady=true;px.fillStyle='#fff';px.fillRect(0,0,pad.width,pad.height);px.lineCap='round';px.lineJoin='round'}
+function pos(e){var r=pad.getBoundingClientRect();return{x:(e.clientX-r.left)*pad.width/r.width,y:(e.clientY-r.top)*pad.height/r.height}}
+function seg(a,b){px.strokeStyle=tool==='pen'?'#000':'#fff';px.lineWidth=tool==='pen'?4:26;px.beginPath();px.moveTo(a.x,a.y);px.lineTo(b.x,b.y);px.stroke()}
+pad.addEventListener('pointerdown',function(e){e.preventDefault();down=true;last=pos(e);seg(last,last);try{pad.setPointerCapture(e.pointerId)}catch(x){}});
+pad.addEventListener('pointermove',function(e){if(!down)return;e.preventDefault();var p=pos(e);seg(last,p);last=p});
+['pointerup','pointercancel','pointerleave'].forEach(function(n){pad.addEventListener(n,function(){down=false;last=null})});
+function setTool(t){tool=t;$('penBtn').setAttribute('aria-pressed',String(t==='pen'));$('eraBtn').setAttribute('aria-pressed',String(t==='eraser'))}
+$('penBtn').onclick=function(){setTool('pen')};$('eraBtn').onclick=function(){setTool('eraser')};
+$('clrBtn').onclick=function(){px.fillStyle='#fff';px.fillRect(0,0,pad.width,pad.height)};
 check();load();
 })();
 </script></body></html>
