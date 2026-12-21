@@ -55,3 +55,8 @@ test('Sandwich order in the coding tool is the right order', () => {
 test('Color mixing table is correct', () => {
   for (const x of ["'紅黃':['橘色'", "'黃藍':['綠色'", "'紅藍':['紫色'", "'紅白':['粉紅色'"]) assert.ok(studio.includes(x), x);
 });
+
+test('Zhuyin and vowel-combo pictures also show the word in zhuyin', () => {
+  for (const x of ["['ㄅ','🥟','包子','ㄅㄠ ㄗ˙']", "['ㄆ','🍎','蘋果','ㄆㄧㄥˊ ㄍㄨㄛˇ']", "['ㄈ','✈️','飛機','ㄈㄟ ㄐㄧ']", "['ㄩㄝ','🌙','月','ㄩㄝˋ']"]) assert.ok(learn.includes(x), x);
+  assert.ok(learn.includes("(it[3]?'　'+it[3]:'')"));
+});
