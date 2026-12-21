@@ -111,7 +111,7 @@ test('Fractions: parts, numerator and denominator are right', () => {
 test('Unit picker and question picker are wired into the page', () => {
   assert.ok(html.includes('id="units"') && html.includes('id="unitsWrap"'));
   assert.ok(html.includes('pickQuestions()'));
-  assert.ok(html.includes('綜合練習'));
+  assert.ok(html.includes('總複習') && !html.includes('綜合練習'));
 });
 
 test('No old name, no banned words, no external script in the bank', () => {
