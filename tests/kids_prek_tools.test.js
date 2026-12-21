@@ -57,6 +57,6 @@ test('Color mixing table is correct', () => {
 });
 
 test('Zhuyin and vowel-combo pictures also show the word in zhuyin', () => {
-  for (const x of ["['ㄅ','🥟','包子','ㄅㄠ ㄗ˙']", "['ㄆ','🍎','蘋果','ㄆㄧㄥˊ ㄍㄨㄛˇ']", "['ㄈ','✈️','飛機','ㄈㄟ ㄐㄧ']", "['ㄩㄝ','🌙','月','ㄩㄝˋ']"]) assert.ok(learn.includes(x), x);
+  for (const x of ["['ㄅ','✏️','筆','ㄅㄧˇ']", "['ㄆ','🍎','蘋果','ㄆㄧㄥˊ ㄍㄨㄛˇ']", "['ㄈ','✈️','飛機','ㄈㄟ ㄐㄧ']", "['ㄩㄝ','🌙','月','ㄩㄝˋ']"]) assert.ok(learn.includes(x), x);
   assert.ok(learn.includes("(it[3]?'　'+it[3]:'')"));
 });
