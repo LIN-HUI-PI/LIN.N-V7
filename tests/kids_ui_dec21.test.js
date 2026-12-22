@@ -44,3 +44,16 @@ test('Art ideas do not ask for colours the black pen cannot make', () => {
   const m = studio.match(/\nart:\[([^\]]*)\]/)[1];
   assert.ok(!/顏色/.test(m));
 });
+
+test('The angle-comparison question has a drawn figure and no longer refers to unseen angles', () => {
+  assert.ok(!learn.includes('角 A 的兩邊張得比角 B 更開'));
+  assert.ok(learn.includes("q('看圖，哪一個角比較大？'"));
+  assert.ok(learn.includes("fig:{k:'angles',a:35,b:75,la:120,lb:70}"), 'A is smaller but has longer sides');
+  assert.ok(learn.includes('id="fig"') && learn.includes('drawFig(x.fig)') && learn.includes('fig:x.fig'));
+});
+test('Every question that says 看圖 carries a figure', () => {
+  const bank = learn.slice(learn.indexOf('/*G3-BANK-START*/'), learn.indexOf('/*G3-BANK-END*/'));
+  const lines = bank.split('\n').filter(l => l.includes('看圖'));
+  assert.ok(lines.length >= 1);
+  for (const l of lines) assert.ok(l.includes('fig:'), l.slice(0, 40));
+});

@@ -73,3 +73,10 @@ test('下一個 is never locked, so a child can always move on', () => {
   assert.ok(!m.includes("$('preNext').disabled=true"));
   assert.ok(!m.includes("preNext').disabled=!"));
 });
+
+test('幼兒 has a 上一個 button that steps back and wraps to the previous category', () => {
+  assert.ok(learn.includes('id="prePrev"'));
+  const m = learn.match(/\/\*PRE-START\*\/([\s\S]*?)\/\*PRE-END\*\//)[1];
+  assert.ok(m.includes("$('prePrev').onclick=()=>{if(preIdx>0){preIdx--}else{preCat=(preCat+PRE.length-1)%PRE.length;preIdx=PRE[preCat].items.length-1}"));
+  assert.ok(learn.indexOf('id="prePrev"') < learn.indexOf('id="preClear"') && learn.indexOf('id="preClear"') < learn.indexOf('id="preNext"'));
+});
