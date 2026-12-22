@@ -24,7 +24,7 @@ test('Preschool zone has three categories with picture + trace items', () => {
 
 test('Preschool tracing: needs coverage and little ink outside the letter; nothing stored or sent', () => {
   const m = learn.match(/\/\*PRE-START\*\/([\s\S]*?)\/\*PRE-END\*\//)[1];
-  assert.ok(m.includes('s.cover>=.75') && m.includes('s.outside<=.3'));
+  assert.ok(m.includes('s.cover>=.7') && m.includes('s.outside<=.5'));
   assert.ok(!/fetch\(|XMLHttpRequest|toDataURL|toBlob|localStorage|sessionStorage|https?:\/\//.test(m));
   for (const id of ['preWrap', 'preCats', 'preCv', 'preClear', 'preNext', 'preMsg', 'preStars', 'prePic', 'preTitle', 'mainCourse'])
     assert.ok(learn.includes('id="' + id + '"'), id);
@@ -57,6 +57,19 @@ test('Color mixing table is correct', () => {
 });
 
 test('Zhuyin and vowel-combo pictures also show the word in zhuyin', () => {
-  for (const x of ["['ㄅ','🥟','包子','ㄅㄠ ㄗ˙']", "['ㄆ','🍎','蘋果','ㄆㄧㄥˊ ㄍㄨㄛˇ']", "['ㄈ','✈️','飛機','ㄈㄟ ㄐㄧ']", "['ㄩㄝ','🌙','月','ㄩㄝˋ']"]) assert.ok(learn.includes(x), x);
+  for (const x of ["['ㄅ','🍮','布丁','ㄅㄨˋ ㄉㄧㄥ']", "['ㄆ','🍎','蘋果','ㄆㄧㄥˊ ㄍㄨㄛˇ']", "['ㄈ','🏠','房子','ㄈㄤˊ ㄗ˙']", "['ㄩㄝ','🌙','月','ㄩㄝˋ']"]) assert.ok(learn.includes(x), x);
   assert.ok(learn.includes("(it[3]?'　'+it[3]:'')"));
+});
+
+test('ㄅㄆㄇㄈ show the teacher-made picture cards (inline, no network)', () => {
+  const m = learn.match(/\/\*PRE-START\*\/([\s\S]*?)\/\*PRE-END\*\//)[1];
+  for (const k of ['ㄅ', 'ㄆ', 'ㄇ', 'ㄈ']) assert.match(m, new RegExp("'" + k + "':'data:image/webp;base64,"), k);
+  assert.ok(learn.includes('id="preImg"'));
+  assert.ok(!/https?:\/\//.test(m), 'no URLs in the preschool code');
+});
+
+test('下一個 is never locked, so a child can always move on', () => {
+  const m = learn.match(/\/\*PRE-START\*\/([\s\S]*?)\/\*PRE-END\*\//)[1];
+  assert.ok(!m.includes("$('preNext').disabled=true"));
+  assert.ok(!m.includes("preNext').disabled=!"));
 });
