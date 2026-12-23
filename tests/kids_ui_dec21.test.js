@@ -57,3 +57,14 @@ test('Every question that says 看圖 carries a figure', () => {
   assert.ok(lines.length >= 1);
   for (const l of lines) assert.ok(l.includes('fig:'), l.slice(0, 40));
 });
+
+test('社會 is a subject with a starter bank (answers valid, 3 options each)', () => {
+  assert.ok(learn.includes("['social','🏘️','社會']"));
+  const m = learn.match(/social:\[(q\([\s\S]*?\))\],philosophy:/)[1];
+  const q = (p, a, c, h, w) => ({ p, a, c, h, w });
+  const list = vm.runInNewContext('[' + m + ']', { q });
+  assert.ok(list.length >= 5);
+  for (const x of list) { assert.equal(x.a.length, 3); assert.ok(x.c >= 0 && x.c < 3); assert.ok(x.h && x.w); }
+  assert.equal(list[0].a[list[0].c], '東');
+  assert.equal(list[1].a[list[1].c], '東方');
+});
