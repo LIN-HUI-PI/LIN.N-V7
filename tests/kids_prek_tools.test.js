@@ -80,3 +80,22 @@ test('幼兒 has a 上一個 button that steps back and wraps to the previous ca
   assert.ok(m.includes("$('prePrev').onclick=()=>{if(preIdx>0){preIdx--}else{preCat=(preCat+PRE.length-1)%PRE.length;preIdx=PRE[preCat].items.length-1}"));
   assert.ok(learn.indexOf('id="prePrev"') < learn.indexOf('id="preClear"') && learn.indexOf('id="preClear"') < learn.indexOf('id="preNext"'));
 });
+
+test('結合韻 is drawn vertically: two symbols stacked, tone mark at the right', () => {
+  const m = learn.match(/\/\*PRE-START\*\/([\s\S]*?)\/\*PRE-END\*\//)[1];
+  const fn = m.slice(m.indexOf('function preParts('), m.indexOf('function preGlyph('));
+  const PRE = [{ items: [['ㄧㄝ', '🍃', '葉', 'ㄧㄝˋ'], ['ㄧㄚ', '🦆', '鴨', 'ㄧㄚ'], ['ㄅ', '🍮', '布丁', 'ㄅㄨˋ ㄉㄧㄥ']] }];
+  const ctx = { preCat: 0, preIdx: 0, PRE, preFont: () => '200px x' };
+  vm.createContext(ctx);
+  vm.runInContext(fn, ctx);
+  let p = vm.runInContext('preParts("ㄧㄝ")', ctx);
+  assert.equal(p.length, 3);
+  assert.equal(p[0].s, 'ㄧ'); assert.equal(p[1].s, 'ㄝ');
+  assert.equal(p[0].x, p[1].x);
+  assert.ok(p[1].y > p[0].y + 80, 'second symbol is below the first');
+  assert.ok(p[2].x > p[0].x + 50, 'tone mark sits to the right');
+  vm.runInContext('preIdx=1', ctx);
+  assert.equal(vm.runInContext('preParts("ㄧㄚ")', ctx).length, 2);
+  vm.runInContext('preIdx=2', ctx);
+  assert.equal(vm.runInContext('preParts("ㄅ")', ctx).length, 1);
+});
