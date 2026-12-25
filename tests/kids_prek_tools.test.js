@@ -58,7 +58,7 @@ test('Color mixing table is correct', () => {
 
 test('Zhuyin and vowel-combo pictures also show the word in zhuyin', () => {
   for (const x of ["['ㄅ','🍮','布丁','ㄅㄨˋ ㄉㄧㄥ']", "['ㄆ','🍎','蘋果','ㄆㄧㄥˊ ㄍㄨㄛˇ']", "['ㄈ','🏠','房子','ㄈㄤˊ ㄗ˙']", "['ㄩㄝ','🌙','月','ㄩㄝˋ']"]) assert.ok(learn.includes(x), x);
-  assert.ok(learn.includes("(it[3]?'　'+it[3]:'')"));
+  assert.ok(learn.includes("if(!it[3])return;it[3].split(' ')"));
 });
 
 test('ㄅㄆㄇㄈ show the teacher-made picture cards (inline, no network)', () => {
@@ -98,4 +98,13 @@ test('結合韻 is drawn vertically: two symbols stacked, tone mark at the right
   assert.equal(vm.runInContext('preParts("ㄧㄚ")', ctx).length, 2);
   vm.runInContext('preIdx=2', ctx);
   assert.equal(vm.runInContext('preParts("ㄅ")', ctx).length, 1);
+});
+
+test('幼兒 label shows zhuyin as vertical stacks with the tone mark beside, not a horizontal string', () => {
+  const m = learn.match(/\/\*PRE-START\*\/([\s\S]*?)\/\*PRE-END\*\//)[1];
+  assert.ok(m.includes('function preLabel('));
+  assert.ok(m.includes("preLabel($('prePic'),it)"));
+  assert.ok(!m.includes("(it[3]?'　'+it[3]:'')"));
+  assert.ok(learn.includes('.zyc{display:flex;flex-direction:column'));
+  assert.ok(learn.includes('.zyt{position:absolute;right:'));
 });
