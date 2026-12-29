@@ -24,7 +24,7 @@ test('自然三年級題庫結構正確', () => {
     assert.ok(!x.p.includes('看圖'), x.p);
   }
   assert.equal(new Set(all.map(x => x.p)).size, all.length);
-  for (const u of B) assert.ok(u.qs.length >= 8 && u.qs.length <= 20, u.name);
+  for (const u of B) assert.ok(u.qs.length >= 8 && u.qs.length <= 30, u.name);
 });
 
 test('自然三年級有單元按鈕與總複習並接上出題', () => {
@@ -37,4 +37,11 @@ test('自然三年級有單元按鈕與總複習並接上出題', () => {
 test('自然題庫沒有「不宜評量」的內容（空氣砲、飄浮的迴紋針）', () => {
   const text = JSON.stringify(bank());
   for (const w of ['空氣砲', '迴紋針', '紙杯']) assert.ok(!text.includes(w), w);
+});
+
+test('自然單元3、4 補上課本的吸盤、空氣品質、清潔與氣泡水題目', () => {
+  const B = bank();
+  const text = (k) => JSON.stringify(B.find(u => u.k === k).qs);
+  for (const w of ['吸盤', 'AQI', '空氣汙染']) assert.ok(text('u3').includes(w), w);
+  for (const w of ['蝶豆花', '洗碗精', '二氧化碳']) assert.ok(text('u4').includes(w), w);
 });
