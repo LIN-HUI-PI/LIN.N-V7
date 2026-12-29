@@ -45,3 +45,8 @@ test('自然單元3、4 補上課本的吸盤、空氣品質、清潔與氣泡�
   for (const w of ['吸盤', 'AQI', '空氣汙染']) assert.ok(text('u3').includes(w), w);
   for (const w of ['蝶豆花', '洗碗精', '二氧化碳']) assert.ok(text('u4').includes(w), w);
 });
+
+test('自然題目不沿用課本原句與原情境', () => {
+  const text = JSON.stringify(bank());
+  for (const w of ['水上漂浮床', '旗子飄得越高', '砂糖加進紅茶', '把杯子垂直倒放']) assert.ok(!text.includes(w), w);
+});
