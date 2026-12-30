@@ -12,12 +12,12 @@ function bank() {
   return ctx.CN3;
 }
 
-test('國語三年級第七課題庫結構正確', () => {
+test('國語三年級題庫結構正確', () => {
   const B = bank();
-  assert.equal(B.map(u => u.k).join(','), 'l7');
+  assert.equal(B.map(u => u.k).join(','), 'l7,l10,l11,l12');
   assert.equal(B[0].name, '第七課 淡水小鎮');
-  const qs = B[0].qs;
-  assert.ok(qs.length >= 10 && qs.length <= 15);
+  for (const u of B) assert.ok(u.qs.length >= 10 && u.qs.length <= 15, u.k);
+  const qs = B.flatMap(u => u.qs);
   for (const x of qs) {
     assert.equal(x.a.length, 3, x.p);
     assert.equal(new Set(x.a).size, 3, x.p);
@@ -37,7 +37,7 @@ test('國語三年級有單元按鈕並接上出題', () => {
 
 test('國語題庫是原創：沒有整句照抄課文', () => {
   const text = JSON.stringify(bank());
-  for (const line of ['長長的老街', '淡水的過往', '淡水的現在', '愈嚼愈香', '靜靜的看著河口', '輕輕的搖盪']) {
+  for (const line of ['長長的老街', '淡水的過往', '淡水的現在', '愈嚼愈香', '靜靜的看著河口', '輕輕的搖盪', '萬里無雲好天氣', '葡萄香氣直入鼻', '開口一唱肉落地', '心情就特別愉悅', '免得孩子們跑進來', '要是有模仿貓', '發揮特長']) {
     assert.ok(!text.includes(line), line);
   }
 });
