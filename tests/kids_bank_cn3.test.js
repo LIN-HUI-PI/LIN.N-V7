@@ -15,7 +15,7 @@ function bank() {
 test('國語三年級題庫結構正確', () => {
   const B = bank();
   assert.equal(B.map(u => u.k).join(','), 'l7,l10,l11,l12');
-  assert.equal(B[0].name, '第七課 淡水小鎮');
+  assert.equal(B[0].name, '第七課 部首和詞語');
   for (const u of B) assert.ok(u.qs.length >= 10 && u.qs.length <= 15, u.k);
   const qs = B.flatMap(u => u.qs);
   for (const x of qs) {
