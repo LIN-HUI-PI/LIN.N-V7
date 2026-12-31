@@ -71,7 +71,7 @@ if(process.env.WORKERS_CI && process.env.WORKERS_CI_BRANCH!==BRANCH)
  throw Error('Unsafe Git branch for staging deploy. Nothing deployed.');
 if(KIDS){
   const dist='v95-kids';
-  for(const f of ['kids-public/index.html','kids-public/learn.html','src/v95_kids_api.js','src/v95_family_shared.js'])
+  for(const f of ['kids-public/index.html','kids-public/learn.html','kids-public/course.html','src/v95_kids_api.js','src/v95_course.js','src/v95_family_shared.js'])
     if(!existsSync(f))throw Error('Incomplete child site source: '+f+'. Nothing deployed.');
   const learn=readFileSync('kids-public/learn.html','utf8');
   if(!learn.includes('/api/kids/me')||!learn.includes('kidBar'))
@@ -87,6 +87,12 @@ if(KIDS){
     d1_databases:[{binding:'DB',database_name:TEST_DB,database_id:id,migrations_dir:'migrations'}],
     vars:{AI_ENABLED:'false'}
   };
+  // Optional, TEST only: the LUÉN Studio curriculum D1 (read by src/v95_course.js). Production never binds it.
+  const studio=(process.env.LUEN_STUDIO_D1_ID||'').trim();
+  if(!PROD&&studio){
+    if(!uuid.test(studio)||studio.toLowerCase()===id.toLowerCase())throw Error('Invalid LUEN_STUDIO_D1_ID. Nothing deployed.');
+    config.d1_databases.push({binding:'LUEN_CONTENT',database_name:'luen-curriculum-test',database_id:studio});
+  }
   writeFileSync(OUT_KIDS,JSON.stringify(config,null,2)+'\n');
   console.log('Prepared isolated V9.5 CHILD Worker assets and config. No deployment performed.');
   process.exit(0);

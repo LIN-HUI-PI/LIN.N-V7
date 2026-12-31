@@ -11,6 +11,7 @@ import {
   pepperFingerprint, randomHex, readJson, respond, sameOrigin
 } from './v95_family_shared.js';
 import { childAiDecision } from './child_ai_gate.js';
+import { readCourse } from './v95_course.js';
 
 const ready = env => !!(env.DB && typeof env.DB.prepare === 'function' &&
   env.OTP_PEPPER && env.SESSION_PEPPER);
@@ -90,6 +91,12 @@ async function enter(req, env) {
   );
 }
 
+async function course(req, env) {
+  const s = await childSession(req, env);
+  if (!s) return deny(401, 'not_in_session', '請先請爸爸媽媽陪你進入。');
+  return respond({ ok: true, ...await readCourse(env.LUEN_CONTENT) });
+}
+
 async function studioRead(req, env) {
   const s = await childSession(req, env);
   if (!s) return deny(401, 'not_in_session', '請先請爸爸媽媽陪你進入。');
@@ -162,6 +169,7 @@ export default {
           return respond({ ok: true, pepper: await pepperFingerprint(env) }, 200,
             adultOk ? { 'access-control-allow-origin': origin } : {});
         }
+        if (path === '/api/kids/course' && req.method === 'GET') return await course(req, env);
         if (path === '/api/kids/studio' && req.method === 'GET') return await studioRead(req, env);
         if (path === '/api/kids/studio/save' && req.method === 'POST') return await studioSave(req, env);
         if (path === '/api/kids/enter' && req.method === 'POST') return await enter(req, env);
@@ -180,6 +188,13 @@ export default {
         // Asset path without ".html": default html_handling rewrites it to learn.html (no redirect).
         const learn = new Request(new URL('/learn', url), req);
         return await assets(learn, env, { 'cache-control': 'no-store' });
+      }
+      if (path === '/course.html' || path === '/course') {
+        const s = await childSession(req, env);
+        if (!s) return new Response(null, {
+          status: 302, headers: { location: '/', 'cache-control': 'no-store' }
+        });
+        return await assets(new Request(new URL('/course', url), req), env, { 'cache-control': 'no-store' });
       }
       if (path === '/studio.html' || path === '/studio') {
         const s = await childSession(req, env);
