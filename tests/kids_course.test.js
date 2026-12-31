@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import kids from '../src/v95_kids_api.js';
-import { readCourse } from '../src/v95_course.js';
+import { readCourse, readReleased } from '../src/v95_course.js';
 
 const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
@@ -51,4 +51,15 @@ test('Studio database is bound for test builds only', () => {
 
 test('The learning page links to the course page', () => {
   assert.ok(read('kids-public/learn.html').includes('id="courseLink" href="/course"'));
+});
+
+test('Released copy: SELECT only; missing tables report not connected', async () => {
+  const seen = [];
+  const row = { id: 'a', prompt: 'p', options_json: '["x","y"]', correct: 0, explanation: '', hint: '' };
+  const out = await readReleased({ prepare(sql) { seen.push(sql); return { bind: () => ({
+    all: async () => ({ results: sql.includes('course_questions') ? [row] : [] }) }) }; } });
+  assert.equal(out.questions.length, 1);
+  for (const sql of seen) assert.match(sql, /^SELECT /);
+  const none = await readReleased({ prepare() { throw Error('no such table'); } });
+  assert.equal(none.connected, false);
 });
