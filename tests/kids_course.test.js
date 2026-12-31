@@ -48,3 +48,7 @@ test('Page script is valid and never injects HTML', () => {
 test('Studio database is bound for test builds only', () => {
   assert.ok(read('scripts/prepare_v95_worker.mjs').includes('if(!PROD&&studio){'));
 });
+
+test('The learning page links to the course page', () => {
+  assert.ok(read('kids-public/learn.html').includes('id="courseLink" href="/course"'));
+});
