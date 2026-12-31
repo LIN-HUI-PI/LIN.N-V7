@@ -11,7 +11,7 @@ import {
   pepperFingerprint, randomHex, readJson, respond, sameOrigin
 } from './v95_family_shared.js';
 import { childAiDecision } from './child_ai_gate.js';
-import { readCourse } from './v95_course.js';
+import { readCourse, readReleased } from './v95_course.js';
 
 const ready = env => !!(env.DB && typeof env.DB.prepare === 'function' &&
   env.OTP_PEPPER && env.SESSION_PEPPER);
@@ -94,7 +94,7 @@ async function enter(req, env) {
 async function course(req, env) {
   const s = await childSession(req, env);
   if (!s) return deny(401, 'not_in_session', '請先請爸爸媽媽陪你進入。');
-  return respond({ ok: true, ...await readCourse(env.LUEN_CONTENT) });
+  return respond({ ok: true, ...await (env.LUEN_CONTENT ? readCourse(env.LUEN_CONTENT) : readReleased(env.DB)) });
 }
 
 async function studioRead(req, env) {

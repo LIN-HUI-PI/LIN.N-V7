@@ -1,8 +1,29 @@
-// LUÉN course: reads reviewed Studio content. SELECT only; drafts are never returned.
+// LUÉN course. SELECT only.
+// Test: reads reviewed rows straight from the Studio D1 (drafts are never returned).
+// Production: reads the released copy in the site's own D1 (migration 0009); Studio is not bound there.
 const LIMIT = 200;
 const COURSES = [{ grade: 3, subject: '國語' }];
 
 const parse = (text, fallback) => { try { return JSON.parse(text); } catch { return fallback; } };
+
+export async function readReleased(db) {
+  if (!db) return { connected: false, lessons: [], questions: [] };
+  try {
+    const lessons = await db.prepare('SELECT id,title,body FROM course_lessons ORDER BY sort,id LIMIT ' + LIMIT).bind().all();
+    const rows = await db.prepare(
+      'SELECT id,prompt,options_json,correct,explanation,hint FROM course_questions ORDER BY sort,id LIMIT ' + LIMIT
+    ).bind().all();
+    const questions = [];
+    for (const r of rows.results || []) {
+      const options = parse(r.options_json, []), i = r.correct;
+      if (!Array.isArray(options) || options.length < 2 || !Number.isInteger(i) || i < 0 || i >= options.length) continue;
+      questions.push({ id: r.id, prompt: r.prompt, options, correct: i, explanation: r.explanation, hint: r.hint });
+    }
+    return { connected: true, lessons: lessons.results || [], questions };
+  } catch {
+    return { connected: false, lessons: [], questions: [] };   // tables not created yet
+  }
+}
 
 export async function readCourse(db, { grade, subject } = COURSES[0]) {
   if (!db) return { connected: false, lessons: [], questions: [] };
