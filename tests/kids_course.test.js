@@ -63,3 +63,9 @@ test('Released copy: SELECT only; missing tables report not connected', async ()
   const none = await readReleased({ prepare() { throw Error('no such table'); } });
   assert.equal(none.connected, false);
 });
+
+test('The course entry shows only for grade 3 and keeps readable colours', () => {
+  const html = read('kids-public/learn.html');
+  assert.ok(html.includes("$('courseLink').classList.toggle('hidden',grade!==3)"));
+  assert.ok(!/id="courseLink"[^>]*color:inherit/.test(html));
+});
